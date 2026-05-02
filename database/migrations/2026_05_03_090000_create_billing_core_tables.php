@@ -52,19 +52,20 @@ return new class extends Migration {
         Schema::create('billing_wallets', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->unsignedInteger('user_id');
             $table->string('currency', 8);
             $table->bigInteger('balance')->default(0);
             $table->bigInteger('locked_balance')->default(0);
             $table->timestamps();
             $table->unique('user_id');
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
         });
 
         Schema::create('billing_invoices', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
             $table->string('invoice_number')->unique();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->unsignedInteger('user_id');
             $table->string('currency', 8);
             $table->string('status', 32)->default('open');
             $table->unsignedBigInteger('subtotal')->default(0);
@@ -78,6 +79,7 @@ return new class extends Migration {
             $table->timestamp('paid_at')->nullable();
             $table->json('meta')->nullable();
             $table->timestamps();
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
         });
 
         Schema::create('billing_invoice_items', function (Blueprint $table) {
@@ -99,7 +101,7 @@ return new class extends Migration {
             $table->id();
             $table->uuid('uuid')->unique();
             $table->foreignId('invoice_id')->nullable()->constrained('billing_invoices')->nullOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->unsignedInteger('user_id');
             $table->string('type', 32);
             $table->string('status', 32);
             $table->string('gateway', 32)->nullable();
@@ -109,13 +111,14 @@ return new class extends Migration {
             $table->unsignedBigInteger('fee_amount')->default(0);
             $table->json('meta')->nullable();
             $table->timestamps();
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
         });
 
         Schema::create('billing_wallet_ledger', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
             $table->foreignId('wallet_id')->constrained('billing_wallets')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->unsignedInteger('user_id');
             $table->foreignId('invoice_id')->nullable()->constrained('billing_invoices')->nullOnDelete();
             $table->string('type', 32);
             $table->bigInteger('amount');
@@ -124,12 +127,13 @@ return new class extends Migration {
             $table->string('description')->nullable();
             $table->json('meta')->nullable();
             $table->timestamps();
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
         });
 
         Schema::create('billing_services', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->unsignedInteger('user_id');
             $table->foreignId('product_id')->constrained('billing_products')->cascadeOnDelete();
             $table->foreignId('price_id')->nullable()->constrained('billing_prices')->nullOnDelete();
             $table->foreignId('invoice_id')->nullable()->constrained('billing_invoices')->nullOnDelete();
@@ -141,6 +145,7 @@ return new class extends Migration {
             $table->timestamp('terminated_at')->nullable();
             $table->json('meta')->nullable();
             $table->timestamps();
+            $table->foreign('user_id')->references('id')->on('users')->cascadeOnDelete();
         });
 
         Schema::create('billing_gateways', function (Blueprint $table) {
@@ -171,13 +176,14 @@ return new class extends Migration {
 
         Schema::create('billing_audit_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->unsignedInteger('actor_id')->nullable();
             $table->string('action');
             $table->string('subject_type')->nullable();
             $table->unsignedBigInteger('subject_id')->nullable();
             $table->string('reason')->nullable();
             $table->json('context')->nullable();
             $table->timestamps();
+            $table->foreign('actor_id')->references('id')->on('users')->nullOnDelete();
         });
     }
 
