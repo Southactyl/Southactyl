@@ -326,7 +326,7 @@ export default () => {
                         </div>
                         <Button css={tw`w-full sm:w-auto`} onClick={() => setShowCreateGroupModal(true)}>
                             <FontAwesomeIcon icon={faPlus} css={tw`mr-2`} />
-                            New Group
+                            New Server
                         </Button>
                         <Button
                             isSecondary

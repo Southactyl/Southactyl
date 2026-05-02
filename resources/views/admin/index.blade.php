@@ -35,7 +35,7 @@
         </div>
     </div>
 </div>
-<div class="row">
+<div class="row gap-6">
     <div class="col-xs-12 col-sm-6 col-md-3 text-center">
         <a href="{{ route('admin.subdomains') }}"><button class="btn btn-primary" style="width:100%;"><i class="fa fa-fw fa-globe"></i> Subdomains</button></a>
     </div>
