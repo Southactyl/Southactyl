@@ -14,7 +14,23 @@ class WebhookEventService
 
     public function process(string $gateway, array $headers, array $payload): BillingWebhookEvent
     {
-        $parsed = $this->gateways->driver($gateway)->parseWebhook($headers, $payload);
+        $driver = $this->gateways->driver($gateway);
+        $rawPayload = json_encode($payload, JSON_THROW_ON_ERROR);
+        if (!$driver->verifyWebhookSignature($headers, $rawPayload)) {
+            $event = BillingWebhookEvent::query()->create([
+                'gateway' => $gateway,
+                'event_id' => 'invalid-signature:' . sha1($rawPayload),
+                'event_type' => $payload['type'] ?? null,
+                'status' => 'failed',
+                'headers' => $headers,
+                'payload' => $rawPayload,
+                'error_message' => 'Invalid webhook signature.',
+            ]);
+
+            return $event;
+        }
+
+        $parsed = $driver->parseWebhook($headers, $payload);
 
         return DB::transaction(function () use ($gateway, $payload, $headers, $parsed) {
             $event = BillingWebhookEvent::query()->firstOrCreate(

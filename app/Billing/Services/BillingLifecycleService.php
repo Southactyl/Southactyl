@@ -2,6 +2,8 @@
 
 namespace Pterodactyl\Billing\Services;
 
+use Pterodactyl\Billing\Enums\ServiceStatus;
+use Pterodactyl\Billing\Jobs\ProvisionBillingServiceJob;
 use Pterodactyl\Billing\Models\BillingInvoice;
 use Pterodactyl\Billing\Models\BillingService;
 
@@ -15,11 +17,11 @@ class BillingLifecycleService
     {
         $services = BillingService::query()->where('invoice_id', $invoice->id)->get();
         foreach ($services as $service) {
-            if (in_array($service->status, ['active', 'terminated'], true)) {
+            if (in_array($service->status, [ServiceStatus::Active->value, ServiceStatus::Terminated->value], true)) {
                 continue;
             }
 
-            $service->status = 'active';
+            $service->status = ServiceStatus::Active->value;
             $service->activated_at = $service->activated_at ?? now();
             if (!$service->next_due_at && $service->price_id) {
                 $interval = $service->price?->interval_unit;
@@ -37,8 +39,35 @@ class BillingLifecycleService
             $service->save();
 
             if ($service->product?->type === 'server') {
-                $this->provisioning->provision($service);
+                ProvisionBillingServiceJob::dispatch($service->id);
             }
         }
+    }
+
+    public function suspend(BillingService $service): BillingService
+    {
+        $service->status = ServiceStatus::Suspended->value;
+        $service->suspended_at = now();
+        $service->save();
+
+        return $service->fresh();
+    }
+
+    public function unsuspend(BillingService $service): BillingService
+    {
+        $service->status = ServiceStatus::Active->value;
+        $service->suspended_at = null;
+        $service->save();
+
+        return $service->fresh();
+    }
+
+    public function terminate(BillingService $service): BillingService
+    {
+        $service->status = ServiceStatus::Terminated->value;
+        $service->terminated_at = now();
+        $service->save();
+
+        return $service->fresh();
     }
 }

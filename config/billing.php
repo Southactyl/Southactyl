@@ -12,4 +12,11 @@ return [
         'min_topup' => (int) env('BILLING_WALLET_MIN_TOPUP', 500),
         'max_topup' => (int) env('BILLING_WALLET_MAX_TOPUP', 500000),
     ],
+    'grace_days' => (int) env('BILLING_GRACE_DAYS', 3),
+    'termination_days' => (int) env('BILLING_TERMINATION_DAYS', 14),
+    'stripe' => [
+        'secret_key' => env('BILLING_STRIPE_SECRET_KEY'),
+        'webhook_secret' => env('BILLING_STRIPE_WEBHOOK_SECRET'),
+        'return_url' => env('BILLING_STRIPE_RETURN_URL', env('APP_URL') . '/account/billing/invoices'),
+    ],
 ];

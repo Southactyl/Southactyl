@@ -1,0 +1,22 @@
+import http from '@/api/http';
+
+export interface BillingProfile {
+    company_name?: string | null;
+    tax_id?: string | null;
+    billing_email?: string | null;
+    address_line1?: string | null;
+    city?: string | null;
+    country?: string | null;
+}
+
+export const getBillingProfile = async (): Promise<BillingProfile | null> => {
+    const { data } = await http.get('/api/client/billing/profile');
+
+    return data.data;
+};
+
+export const updateBillingProfile = async (payload: BillingProfile): Promise<BillingProfile> => {
+    const { data } = await http.patch('/api/client/billing/profile', payload);
+
+    return data.data;
+};

@@ -16,9 +16,16 @@
     </div>
     <div class="row">
         <div class="col-xs-12">
+            <a class="btn btn-default" href="{{ route('admin.billing.settings') }}">Settings</a>
             <a class="btn btn-primary" href="{{ route('admin.billing.products') }}">Products</a>
+            <a class="btn btn-default" href="{{ route('admin.billing.services') }}">Services</a>
             <a class="btn btn-default" href="{{ route('admin.billing.invoices') }}">Invoices</a>
+            <a class="btn btn-default" href="{{ route('admin.billing.transactions') }}">Transactions</a>
             <a class="btn btn-default" href="{{ route('admin.billing.wallets') }}">Wallets</a>
+            <a class="btn btn-default" href="{{ route('admin.billing.gateways') }}">Gateways</a>
+            <a class="btn btn-default" href="{{ route('admin.billing.webhooks') }}">Webhooks</a>
+            <a class="btn btn-default" href="{{ route('admin.billing.audit') }}">Audit</a>
+            <a class="btn btn-default" href="{{ route('admin.billing.revenue') }}">Revenue</a>
         </div>
     </div>
 @endsection

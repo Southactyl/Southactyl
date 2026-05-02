@@ -3,23 +3,22 @@
 namespace Pterodactyl\Console\Commands\Billing;
 
 use Illuminate\Console\Command;
-use Pterodactyl\Billing\Models\BillingService;
+use Pterodactyl\Billing\Services\TerminationService;
 
 class TerminateExpiredServicesCommand extends Command
 {
-    protected $signature = 'billing:terminate-expired-services';
+    protected $signature = 'billing:terminate-expired';
 
     protected $description = 'Terminate expired services according to billing policy.';
 
+    public function __construct(private TerminationService $termination)
+    {
+        parent::__construct();
+    }
+
     public function handle(): int
     {
-        $count = BillingService::query()
-            ->where('status', 'suspended')
-            ->where('updated_at', '<=', now()->subDays(30))
-            ->update([
-                'status' => 'terminated',
-                'terminated_at' => now(),
-            ]);
+        $count = $this->termination->terminateExpired();
 
         $this->info("Terminated {$count} services.");
 

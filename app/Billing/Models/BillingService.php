@@ -3,6 +3,7 @@
 namespace Pterodactyl\Billing\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Pterodactyl\Models\User;
 
 class BillingService extends BillingModel
 {
@@ -30,5 +31,10 @@ class BillingService extends BillingModel
     public function price(): BelongsTo
     {
         return $this->belongsTo(BillingPrice::class, 'price_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }

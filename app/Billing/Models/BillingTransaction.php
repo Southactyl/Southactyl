@@ -2,6 +2,8 @@
 
 namespace Pterodactyl\Billing\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 class BillingTransaction extends BillingModel
 {
     protected $table = 'billing_transactions';
@@ -15,4 +17,9 @@ class BillingTransaction extends BillingModel
         'fee_amount' => 'int',
         'meta' => 'array',
     ];
+
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(BillingInvoice::class, 'invoice_id');
+    }
 }

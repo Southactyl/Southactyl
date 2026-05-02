@@ -5,6 +5,7 @@ namespace Pterodactyl\Billing\Services;
 use InvalidArgumentException;
 use Pterodactyl\Billing\Gateways\ManualGateway;
 use Pterodactyl\Billing\Gateways\PaymentGatewayInterface;
+use Pterodactyl\Billing\Gateways\StripeGateway;
 
 class GatewayManager
 {
@@ -14,7 +15,11 @@ class GatewayManager
     public function __construct()
     {
         $manual = new ManualGateway();
-        $this->gateways = [$manual->driver() => $manual];
+        $stripe = new StripeGateway();
+        $this->gateways = [
+            $manual->driver() => $manual,
+            $stripe->driver() => $stripe,
+        ];
     }
 
     public function driver(string $driver): PaymentGatewayInterface

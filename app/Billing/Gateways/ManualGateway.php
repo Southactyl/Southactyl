@@ -23,6 +23,11 @@ class ManualGateway implements PaymentGatewayInterface
         ];
     }
 
+    public function verifyWebhookSignature(array $headers, string $rawPayload): bool
+    {
+        return true;
+    }
+
     public function parseWebhook(array $headers, array $payload): array
     {
         return [

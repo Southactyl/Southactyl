@@ -27,6 +27,7 @@ class WalletService
 
         return DB::transaction(function () use ($user, $amount, $type, $description, $invoice) {
             $wallet = $this->getOrCreateWallet($user);
+            $wallet = BillingWallet::query()->whereKey($wallet->id)->lockForUpdate()->firstOrFail();
             $before = (int) $wallet->balance;
             $wallet->balance = $before + $amount;
             $wallet->save();
@@ -54,6 +55,7 @@ class WalletService
 
         return DB::transaction(function () use ($user, $amount, $type, $description, $invoice) {
             $wallet = $this->getOrCreateWallet($user);
+            $wallet = BillingWallet::query()->whereKey($wallet->id)->lockForUpdate()->firstOrFail();
             $before = (int) $wallet->balance;
             $after = $before - $amount;
 

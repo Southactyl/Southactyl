@@ -2,14 +2,19 @@
 
 namespace Pterodactyl\Billing\Http\Controllers\Client;
 
+use Illuminate\Http\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Pterodactyl\Billing\Models\BillingPrice;
+use Pterodactyl\Billing\Models\BillingProfile;
 use Pterodactyl\Billing\Models\BillingWallet;
 use Pterodactyl\Billing\Models\BillingInvoice;
 use Pterodactyl\Billing\Models\BillingProduct;
 use Pterodactyl\Billing\Models\BillingService;
+use Pterodactyl\Billing\Models\BillingPaymentMethod;
+use Pterodactyl\Billing\Models\BillingServiceChange;
 use Pterodactyl\Billing\Services\InvoiceService;
+use Pterodactyl\Billing\Services\PaymentService;
 use Pterodactyl\Billing\Models\BillingTransaction;
 use Pterodactyl\Billing\Services\WalletService;
 use Pterodactyl\Billing\Services\CheckoutService;
@@ -17,8 +22,12 @@ use Pterodactyl\Http\Controllers\Controller;
 
 class BillingClientController extends Controller
 {
-    public function __construct(private CheckoutService $checkout, private InvoiceService $invoices, private WalletService $wallets)
-    {
+    public function __construct(
+        private CheckoutService $checkout,
+        private PaymentService $payments,
+        private InvoiceService $invoices,
+        private WalletService $wallets,
+    ) {
     }
 
     public function products(): JsonResponse
@@ -32,7 +41,7 @@ class BillingClientController extends Controller
     {
         abort_unless($product->is_active && $product->is_public, 404);
 
-        return new JsonResponse(['data' => $product->load('prices')]);
+        return new JsonResponse(['data' => $product->load(['prices', 'serverTemplate'])]);
     }
 
     public function checkoutRequest(Request $request): JsonResponse
@@ -45,7 +54,9 @@ class BillingClientController extends Controller
         $price = BillingPrice::query()->with('product')->findOrFail($data['price_id']);
         $result = $this->checkout->checkout($request->user(), $price, $data['gateway']);
 
-        return new JsonResponse(['data' => $result], 201);
+        $checkout = $this->payments->createCheckout($result['invoice'], $data['gateway']);
+
+        return new JsonResponse(['data' => ['invoice' => $result['invoice'], 'checkout' => $checkout]], 201);
     }
 
     public function invoices(Request $request): JsonResponse
@@ -59,7 +70,19 @@ class BillingClientController extends Controller
     {
         $this->authorize('view', $invoice);
 
-        return new JsonResponse(['data' => $invoice->load('items')]);
+        return new JsonResponse(['data' => $invoice->load(['items'])]);
+    }
+
+    public function invoicePdf(Request $request, BillingInvoice $invoice): Response
+    {
+        $this->authorize('view', $invoice);
+
+        $content = "Invoice #{$invoice->invoice_number}\nStatus: {$invoice->status}\nTotal: {$invoice->total} {$invoice->currency}";
+
+        return new Response($content, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="invoice-' . $invoice->invoice_number . '.pdf"',
+        ]);
     }
 
     public function payInvoice(Request $request, BillingInvoice $invoice): JsonResponse
@@ -92,7 +115,7 @@ class BillingClientController extends Controller
     public function services(Request $request): JsonResponse
     {
         return new JsonResponse([
-            'data' => BillingService::query()->where('user_id', $request->user()->id)->latest('id')->paginate(25),
+            'data' => BillingService::query()->where('user_id', $request->user()->id)->with(['product', 'price'])->latest('id')->paginate(25),
         ]);
     }
 
@@ -100,7 +123,54 @@ class BillingClientController extends Controller
     {
         $this->authorize('view', $service);
 
-        return new JsonResponse(['data' => $service]);
+        return new JsonResponse(['data' => $service->load(['product', 'price'])]);
+    }
+
+    public function cancelService(Request $request, BillingService $service): JsonResponse
+    {
+        $this->authorize('view', $service);
+        $service->status = 'cancelled';
+        $service->save();
+
+        return new JsonResponse(['data' => $service->fresh()]);
+    }
+
+    public function renewService(Request $request, BillingService $service): JsonResponse
+    {
+        $this->authorize('view', $service);
+
+        $invoice = $this->invoices->create($request->user(), [[
+            'description' => 'Manual renewal for service #' . $service->id,
+            'quantity' => 1,
+            'unit_price' => (int) ($service->price?->amount ?? 0),
+            'product_id' => $service->product_id,
+        ]]);
+
+        $service->invoice_id = $invoice->id;
+        $service->status = 'pending';
+        $service->save();
+
+        return new JsonResponse(['data' => ['service' => $service->fresh(), 'invoice' => $invoice]]);
+    }
+
+    public function upgradeService(Request $request, BillingService $service): JsonResponse
+    {
+        $this->authorize('view', $service);
+        $data = $request->validate([
+            'to_price_id' => ['required', 'integer', 'exists:billing_prices,id'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $change = BillingServiceChange::query()->create([
+            'service_id' => $service->id,
+            'type' => 'upgrade',
+            'status' => 'pending',
+            'from_snapshot' => ['price_id' => $service->price_id],
+            'to_snapshot' => ['price_id' => (int) $data['to_price_id']],
+            'reason' => $data['reason'] ?? null,
+        ]);
+
+        return new JsonResponse(['data' => $change], 201);
     }
 
     public function transactions(Request $request): JsonResponse
@@ -108,5 +178,70 @@ class BillingClientController extends Controller
         return new JsonResponse([
             'data' => BillingTransaction::query()->where('user_id', $request->user()->id)->latest('id')->paginate(25),
         ]);
+    }
+
+    public function paymentMethods(Request $request): JsonResponse
+    {
+        return new JsonResponse([
+            'data' => BillingPaymentMethod::query()->where('user_id', $request->user()->id)->latest('id')->get(),
+        ]);
+    }
+
+    public function storePaymentMethod(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'gateway' => ['required', 'string', 'max:64'],
+            'gateway_method_id' => ['required', 'string', 'max:191'],
+            'brand' => ['nullable', 'string', 'max:64'],
+            'last4' => ['nullable', 'string', 'max:8'],
+            'expiry_month' => ['nullable', 'string', 'max:2'],
+            'expiry_year' => ['nullable', 'string', 'max:4'],
+            'is_default' => ['sometimes', 'boolean'],
+        ]);
+
+        if (!empty($data['is_default'])) {
+            BillingPaymentMethod::query()->where('user_id', $request->user()->id)->update(['is_default' => false]);
+        }
+
+        $method = BillingPaymentMethod::query()->create(array_merge($data, ['user_id' => $request->user()->id]));
+
+        return new JsonResponse(['data' => $method], 201);
+    }
+
+    public function deletePaymentMethod(Request $request, BillingPaymentMethod $method): JsonResponse
+    {
+        abort_unless((int) $method->user_id === (int) $request->user()->id, 404);
+        $method->delete();
+
+        return new JsonResponse([], 204);
+    }
+
+    public function profile(Request $request): JsonResponse
+    {
+        $profile = BillingProfile::query()->firstWhere('user_id', $request->user()->id);
+
+        return new JsonResponse(['data' => $profile]);
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'company_name' => ['nullable', 'string', 'max:191'],
+            'tax_id' => ['nullable', 'string', 'max:191'],
+            'billing_email' => ['nullable', 'email', 'max:191'],
+            'address_line1' => ['nullable', 'string', 'max:191'],
+            'address_line2' => ['nullable', 'string', 'max:191'],
+            'city' => ['nullable', 'string', 'max:191'],
+            'state' => ['nullable', 'string', 'max:191'],
+            'postcode' => ['nullable', 'string', 'max:191'],
+            'country' => ['nullable', 'string', 'size:2'],
+        ]);
+
+        $profile = BillingProfile::query()->updateOrCreate(
+            ['user_id' => $request->user()->id],
+            $data
+        );
+
+        return new JsonResponse(['data' => $profile]);
     }
 }

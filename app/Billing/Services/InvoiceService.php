@@ -5,6 +5,7 @@ namespace Pterodactyl\Billing\Services;
 use RuntimeException;
 use Illuminate\Support\Facades\DB;
 use Pterodactyl\Models\User;
+use Pterodactyl\Billing\Enums\InvoiceStatus;
 use Pterodactyl\Billing\Models\BillingInvoice;
 use Pterodactyl\Billing\Models\BillingTransaction;
 
@@ -31,7 +32,7 @@ class InvoiceService
                 'invoice_number' => $this->invoiceNumbers->next(),
                 'user_id' => $user->id,
                 'currency' => config('billing.default_currency'),
-                'status' => 'open',
+                'status' => InvoiceStatus::Open->value,
                 'subtotal' => $subtotal,
                 'total' => $subtotal,
                 'amount_paid' => 0,
@@ -61,18 +62,21 @@ class InvoiceService
 
     public function markPaid(BillingInvoice $invoice, int $amount, string $gateway, ?string $reference = null, array $meta = []): BillingInvoice
     {
-        if (!in_array($invoice->status, ['open', 'pending_payment', 'partially_paid'], true)) {
+        if (!InvoiceStatus::from((string) $invoice->status)->isPayable()) {
             throw new RuntimeException('Invoice cannot be paid in current status.');
+        }
+        if ($amount <= 0) {
+            throw new RuntimeException('Amount must be greater than zero.');
         }
 
         return DB::transaction(function () use ($invoice, $amount, $gateway, $reference, $meta) {
-            $invoice = $invoice->fresh();
+            $invoice = BillingInvoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             $paid = (int) $invoice->amount_paid + $amount;
             $due = max(0, (int) $invoice->total - $paid);
 
             $invoice->amount_paid = $paid;
             $invoice->amount_due = $due;
-            $invoice->status = $due === 0 ? 'paid' : 'partially_paid';
+            $invoice->status = $due === 0 ? InvoiceStatus::Paid->value : InvoiceStatus::PartiallyPaid->value;
             if ($due === 0) {
                 $invoice->paid_at = now();
             }
@@ -110,5 +114,49 @@ class InvoiceService
         $this->wallets->debit($user, $remaining, 'invoice_payment', 'Invoice payment from wallet', $invoice);
 
         return $this->markPaid($invoice, $remaining, 'wallet', $invoice->invoice_number, ['source' => 'wallet']);
+    }
+
+    public function markVoid(BillingInvoice $invoice): BillingInvoice
+    {
+        return DB::transaction(function () use ($invoice) {
+            $locked = BillingInvoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if (in_array($locked->status, [InvoiceStatus::Paid->value, InvoiceStatus::Refunded->value], true)) {
+                throw new RuntimeException('Cannot void paid or refunded invoice.');
+            }
+
+            $locked->status = InvoiceStatus::Void->value;
+            $locked->save();
+
+            return $locked->fresh();
+        });
+    }
+
+    public function applyRefund(BillingInvoice $invoice, int $amount, string $reason): BillingInvoice
+    {
+        return DB::transaction(function () use ($invoice, $amount, $reason) {
+            $locked = BillingInvoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if ((int) $locked->amount_paid < $amount) {
+                throw new RuntimeException('Refund exceeds paid amount.');
+            }
+
+            $locked->amount_paid = max(0, (int) $locked->amount_paid - $amount);
+            $locked->amount_due = max(0, (int) $locked->total - (int) $locked->amount_paid);
+            $locked->status = ((int) $locked->amount_paid === 0) ? InvoiceStatus::Refunded->value : InvoiceStatus::PartiallyPaid->value;
+            $locked->save();
+
+            BillingTransaction::query()->create([
+                'invoice_id' => $locked->id,
+                'user_id' => $locked->user_id,
+                'type' => 'refund',
+                'status' => 'succeeded',
+                'gateway' => 'admin_manual',
+                'gateway_reference' => 'refund:' . $locked->invoice_number,
+                'currency' => $locked->currency,
+                'amount' => $amount,
+                'meta' => ['reason' => $reason],
+            ]);
+
+            return $locked->fresh();
+        });
     }
 }

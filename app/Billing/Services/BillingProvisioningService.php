@@ -5,6 +5,7 @@ namespace Pterodactyl\Billing\Services;
 use RuntimeException;
 use Throwable;
 use Pterodactyl\Models\Server;
+use Pterodactyl\Billing\Enums\ServiceStatus;
 use Pterodactyl\Billing\Models\BillingService;
 use Pterodactyl\Billing\Models\BillingProductServerTemplate;
 use Pterodactyl\Services\Servers\ServerCreationService;
@@ -31,7 +32,7 @@ class BillingProvisioningService
             $existingServerId = (int) ($data['existing_server_id'] ?? 0);
             if ($existingServerId > 0) {
                 $service->server_id = $existingServerId;
-                $service->status = 'active';
+                $service->status = ServiceStatus::Active->value;
                 $service->save();
             }
 
@@ -75,7 +76,7 @@ class BillingProvisioningService
             ]);
 
             $service->server_id = $server->id;
-            $service->status = 'active';
+            $service->status = ServiceStatus::Active->value;
             $service->meta = array_merge((array) ($service->meta ?? []), ['provisioned_at' => now()->toIso8601String()]);
             $service->save();
         } catch (Throwable $ex) {
@@ -91,7 +92,7 @@ class BillingProvisioningService
         $meta['provisioning_error'] = $message;
         $meta['provisioning_failed_at'] = now()->toIso8601String();
 
-        $service->status = 'provisioning_failed';
+        $service->status = ServiceStatus::Failed->value;
         $service->meta = $meta;
         $service->save();
     }
