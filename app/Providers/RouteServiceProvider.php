@@ -52,17 +52,28 @@ class RouteServiceProvider extends ServiceProvider
                     ->prefix('/api/application')
                     ->scopeBindings()
                     ->group(base_path('routes/api-application.php'));
+                Route::middleware(['application-api', 'throttle:api.application'])
+                    ->prefix('/api/application')
+                    ->scopeBindings()
+                    ->group(base_path('routes/billing-admin.php'));
 
                 Route::middleware(['client-api', 'throttle:api.client'])
                     ->prefix('/api/client')
                     ->scopeBindings()
                     ->group(base_path('routes/api-client.php'));
+                Route::middleware(['client-api', 'throttle:api.client'])
+                    ->prefix('/api/client')
+                    ->scopeBindings()
+                    ->group(base_path('routes/billing-client.php'));
             });
 
             Route::middleware('daemon')
                 ->prefix('/api/remote')
                 ->scopeBindings()
                 ->group(base_path('routes/api-remote.php'));
+
+            Route::middleware('api')
+                ->group(base_path('routes/billing-webhooks.php'));
         });
     }
 

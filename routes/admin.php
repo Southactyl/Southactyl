@@ -3,8 +3,16 @@
 use Illuminate\Support\Facades\Route;
 use Pterodactyl\Http\Controllers\Admin;
 use Pterodactyl\Http\Middleware\Admin\Servers\ServerInstalled;
+use Pterodactyl\Http\Controllers\Admin\Billing\BillingController;
 
 Route::get('/', [Admin\BaseController::class, 'index'])->name('admin.index');
+
+Route::group(['prefix' => 'billing'], function () {
+    Route::get('/', [BillingController::class, 'index'])->name('admin.billing');
+    Route::get('/products', [BillingController::class, 'products'])->name('admin.billing.products');
+    Route::get('/invoices', [BillingController::class, 'invoices'])->name('admin.billing.invoices');
+    Route::get('/wallets', [BillingController::class, 'wallets'])->name('admin.billing.wallets');
+});
 
 /*
 |--------------------------------------------------------------------------

@@ -11,6 +11,9 @@ import FileManagerContainer from '@/components/server/files/FileManagerContainer
 import SettingsContainer from '@/components/server/settings/SettingsContainer';
 import AccountOverviewContainer from '@/components/dashboard/AccountOverviewContainer';
 import ActivityLogContainer from '@/components/dashboard/activity/ActivityLogContainer';
+import BillingProductsContainer from '@/components/dashboard/billing/BillingProductsContainer';
+import BillingInvoicesContainer from '@/components/dashboard/billing/BillingInvoicesContainer';
+import BillingWalletContainer from '@/components/dashboard/billing/BillingWalletContainer';
 import ServerActivityLogContainer from '@/components/server/ServerActivityLogContainer';
 import SubdomainsContainer from '@/components/server/subdomains/SubdomainsContainer';
 import {
@@ -24,8 +27,11 @@ import {
     faNetworkWired,
     faPaperclip,
     faPlayCircle,
+    faShoppingCart,
+    faFileInvoiceDollar,
     faTerminal,
     faUser,
+    faWallet,
 } from '@fortawesome/free-solid-svg-icons';
 
 // Each of the router files is already code split out appropriately — so
@@ -71,6 +77,24 @@ export default {
             name: 'Activity',
             component: ActivityLogContainer,
             iconProp: faPaperclip,
+        },
+        {
+            path: '/billing/store',
+            name: 'Billing Store',
+            component: BillingProductsContainer,
+            iconProp: faShoppingCart,
+        },
+        {
+            path: '/billing/invoices',
+            name: 'Billing Invoices',
+            component: BillingInvoicesContainer,
+            iconProp: faFileInvoiceDollar,
+        },
+        {
+            path: '/billing/wallet',
+            name: 'Billing Wallet',
+            component: BillingWalletContainer,
+            iconProp: faWallet,
         },
     ],
     server: [

@@ -91,6 +91,11 @@
                                 <i class="fa fa-gamepad"></i> <span>Application API</span>
                             </a>
                         </li>
+                        <li class="admin-nav-item {{ ! starts_with(Route::currentRouteName(), 'admin.billing') ?: 'active' }}">
+                            <a class="admin-nav-link" href="{{ route('admin.billing')}}">
+                                <i class="fa fa-credit-card"></i> <span>Billing</span>
+                            </a>
+                        </li>
                         <li class="header admin-nav-section">Management</li>
                         <li class="admin-nav-item {{ ! starts_with(Route::currentRouteName(), 'admin.databases') ?: 'active' }}">
                             <a class="admin-nav-link" href="{{ route('admin.databases') }}">
