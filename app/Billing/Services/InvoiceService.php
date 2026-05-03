@@ -15,6 +15,7 @@ class InvoiceService
         private InvoiceNumberService $invoiceNumbers,
         private WalletService $wallets,
         private BillingLifecycleService $lifecycle,
+        private BillingSettingsService $settings,
     )
     {
     }
@@ -31,7 +32,7 @@ class InvoiceService
             $invoice = BillingInvoice::query()->create([
                 'invoice_number' => $this->invoiceNumbers->next(),
                 'user_id' => $user->id,
-                'currency' => config('billing.default_currency'),
+                'currency' => strtoupper((string) $this->settings->get('currency.code', (string) config('billing.default_currency', 'EUR'))),
                 'status' => InvoiceStatus::Open->value,
                 'subtotal' => $subtotal,
                 'total' => $subtotal,

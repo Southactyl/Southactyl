@@ -5,6 +5,7 @@ export interface BillingTransaction {
     type: string;
     status: string;
     amount: number;
+    currency: string;
     gateway: string | null;
     created_at: string;
 }

@@ -170,7 +170,7 @@ class BillingAdminController extends Controller
             'is_active' => ['sometimes', 'boolean'],
         ]);
 
-        $data['currency'] = config('billing.default_currency');
+        $data['currency'] = strtoupper((string) $this->settings->get('currency.code', (string) config('billing.default_currency', 'EUR')));
 
         $price = DB::transaction(function () use ($data) {
             if (!empty($data['is_default'])) {
@@ -201,7 +201,7 @@ class BillingAdminController extends Controller
             }
 
             $price->fill($data);
-            $price->currency = config('billing.default_currency');
+            $price->currency = strtoupper((string) $this->settings->get('currency.code', (string) config('billing.default_currency', 'EUR')));
             $price->save();
         });
 
@@ -428,7 +428,7 @@ class BillingAdminController extends Controller
                 }
             }
             if ($isCurrencyChange) {
-                return new JsonResponse(['error' => 'Currency change is locked due to existing financial activity.'], 422);
+                return new JsonResponse(['error' => 'Currency change is locked while open invoices or non-zero wallet balances exist. Clear those first.'], 422);
             }
         }
 
@@ -439,10 +439,9 @@ class BillingAdminController extends Controller
 
     private function currencyLocked(): bool
     {
-        return BillingInvoice::query()->whereIn('status', ['paid', 'partially_paid'])->exists()
-            || BillingTransaction::query()->exists()
-            || BillingService::query()->whereIn('status', ['active', 'past_due', 'suspended'])->exists()
-            || BillingWallet::query()->where('balance', '!=', 0)->exists();
+        return BillingInvoice::query()->whereIn('status', ['open', 'pending_payment', 'partially_paid'])->exists()
+            || BillingWallet::query()->where('balance', '!=', 0)->exists()
+            || BillingWallet::query()->where('locked_balance', '!=', 0)->exists();
     }
 
     /** @return array<string, mixed> */

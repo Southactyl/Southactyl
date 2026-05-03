@@ -19,7 +19,7 @@
 <td>{{ optional($tx->invoice)->invoice_number ?? '-' }}</td>
 <td>{{ $tx->type }}</td>
 <td>{{ $tx->status }}</td>
-<td>{{ $tx->amount }}</td>
+<td>{{ $tx->amount }} {{ $tx->currency }}</td>
 <td>{{ $tx->gateway ?? '-' }}</td>
 <td>
     @if($tx->type === 'payment' && $tx->status === 'succeeded')

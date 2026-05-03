@@ -19,7 +19,7 @@ export default () => {
                     <ContentBox key={tx.id} title={`Transaction #${tx.id}`}>
                         <p>Type: {tx.type}</p>
                         <p>Status: {tx.status}</p>
-                        <p>Amount: {tx.amount}</p>
+                        <p>Amount: {tx.amount} {tx.currency}</p>
                         <p>Gateway: {tx.gateway ?? '-'}</p>
                         <p>When: {tx.created_at}</p>
                     </ContentBox>

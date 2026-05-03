@@ -11,12 +11,30 @@ use Pterodactyl\Billing\Models\BillingWalletLedger;
 
 class WalletService
 {
+    public function __construct(private BillingSettingsService $settings)
+    {
+    }
+
     public function getOrCreateWallet(User $user): BillingWallet
     {
-        return BillingWallet::query()->firstOrCreate(
+        $currency = (string) $this->settings->get('currency.code', (string) config('billing.default_currency', 'EUR'));
+        $targetCurrency = strtoupper($currency);
+
+        $wallet = BillingWallet::query()->firstOrCreate(
             ['user_id' => $user->id],
-            ['currency' => config('billing.default_currency'), 'balance' => 0, 'locked_balance' => 0]
+            ['currency' => $targetCurrency, 'balance' => 0, 'locked_balance' => 0]
         );
+
+        if (
+            strtoupper((string) $wallet->currency) !== $targetCurrency
+            && (int) $wallet->balance === 0
+            && (int) $wallet->locked_balance === 0
+        ) {
+            $wallet->currency = $targetCurrency;
+            $wallet->save();
+        }
+
+        return $wallet;
     }
 
     public function credit(User $user, int $amount, string $type, ?string $description = null, ?BillingInvoice $invoice = null): BillingWallet
