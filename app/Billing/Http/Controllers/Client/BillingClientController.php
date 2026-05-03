@@ -20,6 +20,7 @@ use Pterodactyl\Billing\Models\BillingTransaction;
 use Pterodactyl\Billing\Services\WalletService;
 use Pterodactyl\Billing\Services\CheckoutService;
 use Pterodactyl\Billing\Services\BillingLifecycleService;
+use Pterodactyl\Billing\Services\BillingSettingsService;
 use Pterodactyl\Http\Controllers\Controller;
 
 class BillingClientController extends Controller
@@ -30,7 +31,16 @@ class BillingClientController extends Controller
         private PaymentService $payments,
         private BillingLifecycleService $lifecycle,
         private WalletService $wallets,
+        private BillingSettingsService $settings,
     ) {
+        $this->middleware(function (Request $request, $next) {
+            $enabled = $this->settings->get('billing.enabled', (bool) config('billing.enabled', false));
+            if (!$enabled) {
+                return new JsonResponse(['error' => 'Billing is currently disabled.'], 503);
+            }
+
+            return $next($request);
+        });
     }
 
     public function products(): JsonResponse

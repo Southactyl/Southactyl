@@ -405,10 +405,23 @@ class BillingAdminController extends Controller
         $data = $request->validate([
             'settings' => ['required', 'array'],
         ]);
+        $allowed = $this->settingsDefaults();
+        $normalized = [];
+        foreach ($data['settings'] as $key => $value) {
+            if (!array_key_exists($key, $allowed)) {
+                return new JsonResponse(['error' => "Unknown billing setting key [{$key}]."], 422);
+            }
+            $default = $allowed[$key];
+            $cast = $this->normalizeSettingValue($key, $value, $default);
+            if ($cast === null && $value !== null) {
+                return new JsonResponse(['error' => "Invalid value type for setting [{$key}]."], 422);
+            }
+            $normalized[$key] = $cast;
+        }
 
         if ($this->currencyLocked()) {
             $isCurrencyChange = false;
-            foreach (array_keys($data['settings']) as $key) {
+            foreach (array_keys($normalized) as $key) {
                 if ($key === 'currency' || str_starts_with((string) $key, 'currency.')) {
                     $isCurrencyChange = true;
                     break;
@@ -419,7 +432,7 @@ class BillingAdminController extends Controller
             }
         }
 
-        $this->settings->patch($data['settings']);
+        $this->settings->patch($normalized);
 
         return new JsonResponse([], 204);
     }
@@ -463,5 +476,24 @@ class BillingAdminController extends Controller
             'services.terminate_after_days' => (int) config('billing.termination_days', 14),
             'security.require_reason_for_dangerous_actions' => true,
         ];
+    }
+
+    private function normalizeSettingValue(string $key, mixed $value, mixed $default): mixed
+    {
+        if (is_bool($default)) {
+            return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        }
+        if (is_int($default)) {
+            return is_numeric($value) ? (int) $value : null;
+        }
+        if (is_string($default)) {
+            if ($value === null) {
+                return '';
+            }
+
+            return is_scalar($value) ? (string) $value : null;
+        }
+
+        return $value;
     }
 }
