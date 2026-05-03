@@ -151,8 +151,16 @@ class BillingClientController extends Controller
 
     public function services(Request $request): JsonResponse
     {
+        $data = $request->validate([
+            'server_id' => ['nullable', 'integer'],
+        ]);
+        $query = BillingService::query()->where('user_id', $request->user()->id)->with(['product', 'price'])->latest('id');
+        if (!empty($data['server_id'])) {
+            $query->where('server_id', (int) $data['server_id']);
+        }
+
         return new JsonResponse([
-            'data' => BillingService::query()->where('user_id', $request->user()->id)->with(['product', 'price'])->latest('id')->paginate(25),
+            'data' => $query->paginate(25),
         ]);
     }
 

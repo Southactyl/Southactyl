@@ -23,6 +23,7 @@ import BillingProfileContainer from '@/components/dashboard/billing/BillingProfi
 import BillingPaymentMethodsContainer from '@/components/dashboard/billing/BillingPaymentMethodsContainer';
 import ServerActivityLogContainer from '@/components/server/ServerActivityLogContainer';
 import SubdomainsContainer from '@/components/server/subdomains/SubdomainsContainer';
+import ServerBillingContainer from '@/components/server/billing/ServerBillingContainer';
 import {
     faBackward,
     faClock,
@@ -230,6 +231,13 @@ export default {
             name: 'Startup',
             component: StartupContainer,
             iconProp: faPlayCircle,
+        },
+        {
+            path: '/billing',
+            permission: null,
+            name: 'Billing',
+            component: ServerBillingContainer,
+            iconProp: faFileInvoiceDollar,
         },
         {
             path: '/settings',

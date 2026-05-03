@@ -10,8 +10,10 @@ export interface BillingService {
     product?: { name: string };
 }
 
-export const getBillingServices = async (): Promise<BillingService[]> => {
-    const { data } = await http.get('/api/client/billing/services');
+export const getBillingServices = async (serverId?: number): Promise<BillingService[]> => {
+    const { data } = await http.get('/api/client/billing/services', {
+        params: serverId ? { server_id: serverId } : undefined,
+    });
 
     return data.data.data ?? [];
 };
