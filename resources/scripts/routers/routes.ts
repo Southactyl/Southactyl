@@ -17,6 +17,7 @@ import BillingWalletContainer from '@/components/dashboard/billing/BillingWallet
 import BillingServicesContainer from '@/components/dashboard/billing/BillingServicesContainer';
 import BillingTransactionsContainer from '@/components/dashboard/billing/BillingTransactionsContainer';
 import BillingProfileContainer from '@/components/dashboard/billing/BillingProfileContainer';
+import BillingPaymentMethodsContainer from '@/components/dashboard/billing/BillingPaymentMethodsContainer';
 import ServerActivityLogContainer from '@/components/server/ServerActivityLogContainer';
 import SubdomainsContainer from '@/components/server/subdomains/SubdomainsContainer';
 import {
@@ -38,6 +39,7 @@ import {
     faAddressCard,
     faWallet,
     faMoneyBillWave,
+    faCreditCard,
 } from '@fortawesome/free-solid-svg-icons';
 
 // Each of the router files is already code split out appropriately — so
@@ -119,6 +121,12 @@ export default {
             name: 'Billing Profile',
             component: BillingProfileContainer,
             iconProp: faAddressCard,
+        },
+        {
+            path: '/billing/payment-methods',
+            name: 'Payment Methods',
+            component: BillingPaymentMethodsContainer,
+            iconProp: faCreditCard,
         },
     ],
     server: [
