@@ -15,7 +15,7 @@
 <tbody>
 @foreach($events as $event)
 <tr>
-<td>{{ $event->id }}</td>
+<td><a href="{{ route('admin.billing.webhooks.view', $event->id) }}">{{ $event->id }}</a></td>
 <td>{{ $event->gateway }}</td>
 <td>{{ $event->event_type }}</td>
 <td>{{ $event->status }}</td>

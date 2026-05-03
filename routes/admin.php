@@ -12,11 +12,13 @@ Route::group(['prefix' => 'billing'], function () {
     Route::get('/settings', [BillingController::class, 'settings'])->name('admin.billing.settings');
     Route::get('/products', [BillingController::class, 'products'])->name('admin.billing.products');
     Route::get('/services', [BillingController::class, 'services'])->name('admin.billing.services');
+    Route::get('/services/{service:id}', [BillingController::class, 'service'])->name('admin.billing.services.view');
     Route::get('/invoices', [BillingController::class, 'invoices'])->name('admin.billing.invoices');
     Route::get('/transactions', [BillingController::class, 'transactions'])->name('admin.billing.transactions');
     Route::get('/wallets', [BillingController::class, 'wallets'])->name('admin.billing.wallets');
     Route::get('/gateways', [BillingController::class, 'gateways'])->name('admin.billing.gateways');
     Route::get('/webhooks', [BillingController::class, 'webhooks'])->name('admin.billing.webhooks');
+    Route::get('/webhooks/{event:id}', [BillingController::class, 'webhook'])->name('admin.billing.webhooks.view');
     Route::get('/audit', [BillingController::class, 'audit'])->name('admin.billing.audit');
     Route::get('/revenue', [BillingController::class, 'revenue'])->name('admin.billing.revenue');
 });

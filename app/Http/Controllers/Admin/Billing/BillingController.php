@@ -57,6 +57,13 @@ class BillingController extends Controller
         ]);
     }
 
+    public function service(BillingService $service): View
+    {
+        return view('admin.billing.service', [
+            'service' => $service->load(['product', 'price', 'user']),
+        ]);
+    }
+
     public function transactions(): View
     {
         return view('admin.billing.transactions', [
@@ -75,6 +82,14 @@ class BillingController extends Controller
     {
         return view('admin.billing.webhooks', [
             'events' => BillingWebhookEvent::query()->latest('id')->paginate(25),
+        ]);
+    }
+
+    public function webhook(BillingWebhookEvent $event): View
+    {
+        return view('admin.billing.webhook', [
+            'event' => $event,
+            'prettyPayload' => json_encode(json_decode((string) $event->payload, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: $event->payload,
         ]);
     }
 

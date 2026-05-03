@@ -15,7 +15,7 @@
 <tbody>
 @foreach($services as $service)
 <tr>
-<td>{{ $service->id }}</td>
+<td><a href="{{ route('admin.billing.services.view', $service->id) }}">{{ $service->id }}</a></td>
 <td>{{ optional($service->user)->email }}</td>
 <td>{{ optional($service->product)->name }}</td>
 <td>{{ $service->status }}</td>
