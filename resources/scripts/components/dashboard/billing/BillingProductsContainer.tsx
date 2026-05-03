@@ -9,13 +9,19 @@ import useFlash from '@/plugins/useFlash';
 export default () => {
     const { clearFlashes, clearAndAddError } = useFlash();
     const [isBuying, setIsBuying] = useState<number | null>(null);
+    const [gateway, setGateway] = useState<'manual' | 'stripe'>('manual');
     const { data: products = [], mutate } = useSWR('/billing/products', getBillingProducts);
 
     const onBuy = async (priceId: number) => {
         clearFlashes('billing-store');
         setIsBuying(priceId);
         try {
-            await checkoutBillingPrice(priceId);
+            const result = await checkoutBillingPrice(priceId, gateway);
+            const redirectUrl = result?.checkout?.redirect_url as string | null | undefined;
+            if (redirectUrl) {
+                window.location.assign(redirectUrl);
+                return;
+            }
             await mutate();
         } catch (error) {
             clearAndAddError({ key: 'billing-store', message: 'Checkout failed. Please try again.' });
@@ -25,6 +31,13 @@ export default () => {
 
     return (
         <PageContentBlock title={'Billing Store'} showFlashKey={'billing-store'}>
+            <div className={'mb-4 flex items-center gap-3'}>
+                <span>Gateway:</span>
+                <select value={gateway} onChange={(e) => setGateway(e.currentTarget.value as 'manual' | 'stripe')}>
+                    <option value={'manual'}>Manual</option>
+                    <option value={'stripe'}>Stripe</option>
+                </select>
+            </div>
             <div className={'grid grid-cols-1 md:grid-cols-2 gap-4'}>
                 {products.map((product) => (
                     <ContentBox key={product.id} title={product.name} showFlashes={false}>

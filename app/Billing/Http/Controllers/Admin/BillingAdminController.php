@@ -16,8 +16,10 @@ use Pterodactyl\Billing\Models\BillingWebhookEvent;
 use Pterodactyl\Billing\Services\InvoiceService;
 use Pterodactyl\Billing\Services\PaymentService;
 use Pterodactyl\Billing\Services\WalletService;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Pterodactyl\Billing\Services\BillingAuditService;
 use Pterodactyl\Billing\Services\BillingLifecycleService;
+use Pterodactyl\Billing\Services\BillingRevenueService;
 use Pterodactyl\Billing\Services\WebhookEventService;
 use Pterodactyl\Billing\Services\BillingSettingsService;
 use Pterodactyl\Billing\Models\BillingTransaction;
@@ -36,50 +38,53 @@ class BillingAdminController extends Controller
         private BillingLifecycleService $lifecycle,
         private WebhookEventService $webhooks,
         private BillingAuditService $audit,
+        private BillingRevenueService $revenue,
     ) {
     }
 
     public function summary(ReadBillingRequest $request): JsonResponse
     {
-        $gross = (int) BillingTransaction::query()->where('type', 'payment')->where('status', 'succeeded')->sum('amount');
-        $refunds = (int) BillingTransaction::query()->where('type', 'refund')->where('status', 'succeeded')->sum('amount');
+        $metrics = $this->revenue->metrics();
 
         return new JsonResponse(['data' => [
             'products' => BillingProduct::query()->count(),
             'services' => BillingService::query()->count(),
             'open_invoices' => BillingInvoice::query()->whereIn('status', ['open', 'pending_payment', 'partially_paid'])->count(),
-            'wallet_liability' => (int) BillingWallet::query()->sum('balance'),
-            'gross_revenue' => $gross,
-            'refund_total' => $refunds,
-            'net_revenue' => $gross - $refunds,
+            'wallet_liability' => $metrics['wallet_liabilities'],
+            'gross_revenue' => $metrics['gross_revenue'],
+            'refund_total' => $metrics['refunds'],
+            'net_revenue' => $metrics['net_revenue'],
         ]]);
     }
 
     public function revenueMetrics(ReadBillingRequest $request): JsonResponse
     {
-        $gross = (int) BillingTransaction::query()->where('type', 'payment')->where('status', 'succeeded')->sum('amount');
-        $refunds = (int) BillingTransaction::query()->where('type', 'refund')->where('status', 'succeeded')->sum('amount');
-        $fees = (int) BillingTransaction::query()->where('status', 'succeeded')->sum('fee_amount');
-        $pendingRevenue = (int) BillingInvoice::query()->whereIn('status', ['open', 'pending_payment', 'partially_paid'])->sum('amount_due');
-        $walletLiability = (int) BillingWallet::query()->sum('balance');
+        $data = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+        ]);
 
-        $monthlyRecurring = (int) BillingService::query()
-            ->join('billing_prices', 'billing_prices.id', '=', 'billing_services.price_id')
-            ->where('billing_services.status', 'active')
-            ->where('billing_prices.interval_unit', 'month')
-            ->sum('billing_prices.amount');
+        return new JsonResponse(['data' => $this->revenue->metrics($data['from'] ?? null, $data['to'] ?? null)]);
+    }
 
-        return new JsonResponse(['data' => [
-            'gross_revenue' => $gross,
-            'net_revenue' => $gross - $refunds - $fees,
-            'pending_revenue' => $pendingRevenue,
-            'wallet_liabilities' => $walletLiability,
-            'mrr' => $monthlyRecurring,
-            'arr' => $monthlyRecurring * 12,
-            'refunds' => $refunds,
-            'fees' => $fees,
-            'chargebacks' => 0,
-        ]]);
+    public function exportRevenue(ReadBillingRequest $request): StreamedResponse
+    {
+        $data = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+        ]);
+        $metrics = $this->revenue->metrics($data['from'] ?? null, $data['to'] ?? null);
+
+        $filename = 'billing-revenue-' . now()->format('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($metrics) {
+            $out = fopen('php://output', 'wb');
+            fputcsv($out, ['metric', 'value']);
+            foreach ($metrics as $metric => $value) {
+                fputcsv($out, [$metric, (string) $value]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 
     public function listProducts(ReadBillingRequest $request): JsonResponse
@@ -351,8 +356,7 @@ class BillingAdminController extends Controller
     public function retryWebhook(WriteBillingRequest $request, BillingWebhookEvent $event): JsonResponse
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
-        $payload = json_decode($event->payload, true, 512, JSON_THROW_ON_ERROR);
-        $processed = $this->webhooks->process($event->gateway, (array) ($event->headers ?? []), $payload);
+        $processed = $this->webhooks->process($event->gateway, (array) ($event->headers ?? []), (string) $event->payload);
         $this->audit->log('webhook.retry', $request->user(), $event, $data['reason'], [], $request);
 
         return new JsonResponse(['data' => $processed]);

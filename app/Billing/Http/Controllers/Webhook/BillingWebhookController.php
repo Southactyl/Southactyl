@@ -11,7 +11,7 @@ class BillingWebhookController extends Controller
 {
     public function handle(Request $request, string $gateway): JsonResponse
     {
-        ProcessGatewayWebhookJob::dispatch($gateway, $request->headers->all(), $request->all());
+        ProcessGatewayWebhookJob::dispatch($gateway, $request->headers->all(), $request->getContent());
 
         return new JsonResponse(['data' => ['status' => 'accepted']], 202);
     }

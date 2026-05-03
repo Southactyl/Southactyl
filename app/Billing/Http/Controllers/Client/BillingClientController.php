@@ -14,7 +14,6 @@ use Pterodactyl\Billing\Models\BillingService;
 use Pterodactyl\Billing\Models\BillingPaymentMethod;
 use Pterodactyl\Billing\Models\BillingServiceChange;
 use Pterodactyl\Billing\Services\InvoiceService;
-use Pterodactyl\Billing\Services\PaymentService;
 use Pterodactyl\Billing\Models\BillingTransaction;
 use Pterodactyl\Billing\Services\WalletService;
 use Pterodactyl\Billing\Services\CheckoutService;
@@ -24,7 +23,6 @@ class BillingClientController extends Controller
 {
     public function __construct(
         private CheckoutService $checkout,
-        private PaymentService $payments,
         private InvoiceService $invoices,
         private WalletService $wallets,
     ) {
@@ -54,9 +52,7 @@ class BillingClientController extends Controller
         $price = BillingPrice::query()->with('product')->findOrFail($data['price_id']);
         $result = $this->checkout->checkout($request->user(), $price, $data['gateway']);
 
-        $checkout = $this->payments->createCheckout($result['invoice'], $data['gateway']);
-
-        return new JsonResponse(['data' => ['invoice' => $result['invoice'], 'checkout' => $checkout]], 201);
+        return new JsonResponse(['data' => ['invoice' => $result['invoice'], 'checkout' => $result['checkout']]], 201);
     }
 
     public function invoices(Request $request): JsonResponse

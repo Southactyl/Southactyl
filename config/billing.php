@@ -18,5 +18,6 @@ return [
         'secret_key' => env('BILLING_STRIPE_SECRET_KEY'),
         'webhook_secret' => env('BILLING_STRIPE_WEBHOOK_SECRET'),
         'return_url' => env('BILLING_STRIPE_RETURN_URL', env('APP_URL') . '/account/billing/invoices'),
+        'cancel_url' => env('BILLING_STRIPE_CANCEL_URL', env('APP_URL') . '/account/billing/invoices'),
     ],
 ];

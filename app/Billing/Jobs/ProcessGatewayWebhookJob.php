@@ -16,12 +16,12 @@ class ProcessGatewayWebhookJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public function __construct(private string $gateway, private array $headers, private array $payload)
+    public function __construct(private string $gateway, private array $headers, private string $rawPayload)
     {
     }
 
     public function handle(WebhookEventService $service): void
     {
-        $service->process($this->gateway, $this->headers, $this->payload);
+        $service->process($this->gateway, $this->headers, $this->rawPayload);
     }
 }

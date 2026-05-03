@@ -37,4 +37,9 @@ class BillingInvoice extends BillingModel
     {
         return $this->hasMany(BillingInvoiceItem::class, 'invoice_id');
     }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(BillingTransaction::class, 'invoice_id');
+    }
 }

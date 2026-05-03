@@ -10,7 +10,7 @@ use Pterodactyl\Billing\Enums\ServiceStatus;
 
 class CheckoutService
 {
-    public function __construct(private InvoiceService $invoices, private GatewayManager $gateways)
+    public function __construct(private InvoiceService $invoices, private PaymentService $payments)
     {
     }
 
@@ -48,7 +48,7 @@ class CheckoutService
             'product_id' => $product->id,
         ]]);
 
-        $checkout = $this->gateways->driver($gateway)->createCheckout($invoice);
+        $checkout = $this->payments->createCheckout($invoice, $gateway);
 
         BillingService::query()->create([
             'user_id' => $user->id,

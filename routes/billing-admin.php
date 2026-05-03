@@ -6,6 +6,7 @@ use Pterodactyl\Billing\Http\Controllers\Admin\BillingAdminController;
 Route::prefix('/billing')->group(function () {
     Route::get('/summary', [BillingAdminController::class, 'summary']);
     Route::get('/revenue/metrics', [BillingAdminController::class, 'revenueMetrics']);
+    Route::get('/revenue/export', [BillingAdminController::class, 'exportRevenue']);
 
     Route::get('/products', [BillingAdminController::class, 'listProducts']);
     Route::post('/products', [BillingAdminController::class, 'createProduct']);

@@ -12,10 +12,13 @@ class WebhookEventService
     {
     }
 
-    public function process(string $gateway, array $headers, array $payload): BillingWebhookEvent
+    public function process(string $gateway, array $headers, string $rawPayload): BillingWebhookEvent
     {
         $driver = $this->gateways->driver($gateway);
-        $rawPayload = json_encode($payload, JSON_THROW_ON_ERROR);
+        $payload = json_decode($rawPayload, true);
+        if (!is_array($payload)) {
+            $payload = [];
+        }
         if (!$driver->verifyWebhookSignature($headers, $rawPayload)) {
             $event = BillingWebhookEvent::query()->create([
                 'gateway' => $gateway,
@@ -39,7 +42,7 @@ class WebhookEventService
                     'event_type' => $parsed['event_type'],
                     'status' => 'received',
                     'headers' => $headers,
-                    'payload' => json_encode($payload, JSON_THROW_ON_ERROR),
+                    'payload' => $rawPayload,
                 ]
             );
 

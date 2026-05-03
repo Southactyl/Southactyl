@@ -23,6 +23,14 @@ class ManualGateway implements PaymentGatewayInterface
         ];
     }
 
+    public function refund(BillingInvoice $invoice, int $amount, ?string $reference = null): array
+    {
+        return [
+            'reference' => $reference ?? ('manual-refund:' . $invoice->invoice_number),
+            'meta' => ['mode' => 'manual'],
+        ];
+    }
+
     public function verifyWebhookSignature(array $headers, string $rawPayload): bool
     {
         return true;
