@@ -36,3 +36,5 @@ export const startInvoiceCheckout = async (invoiceId: number, method: 'manual' |
 
     return data.data;
 };
+
+export const getInvoicePdfUrl = (invoiceId: number): string => `/api/client/billing/invoices/${invoiceId}/pdf`;

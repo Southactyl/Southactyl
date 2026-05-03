@@ -77,11 +77,20 @@ class BillingClientController extends Controller
     {
         $this->authorize('view', $invoice);
 
-        $content = "Invoice #{$invoice->invoice_number}\nStatus: {$invoice->status}\nTotal: {$invoice->total} {$invoice->currency}";
+        $textLines = [
+            'Invoice ' . $invoice->invoice_number,
+            'Status: ' . $invoice->status,
+            'Issued: ' . optional($invoice->issued_at)?->toDateTimeString(),
+            'Due: ' . optional($invoice->due_at)?->toDateTimeString(),
+            'Total: ' . $invoice->total . ' ' . $invoice->currency,
+            'Amount Paid: ' . $invoice->amount_paid . ' ' . $invoice->currency,
+            'Amount Due: ' . $invoice->amount_due . ' ' . $invoice->currency,
+        ];
+        $pdf = $this->buildSimplePdf($textLines);
 
-        return new Response($content, 200, [
+        return new Response($pdf, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="invoice-' . $invoice->invoice_number . '.pdf"',
+            'Content-Disposition' => 'attachment; filename="invoice-' . $invoice->invoice_number . '.pdf"',
         ]);
     }
 
@@ -165,7 +174,6 @@ class BillingClientController extends Controller
         ]]);
 
         $service->invoice_id = $invoice->id;
-        $service->status = 'pending';
         $service->save();
 
         return new JsonResponse(['data' => ['service' => $service->fresh(), 'invoice' => $invoice]]);
@@ -261,5 +269,41 @@ class BillingClientController extends Controller
         );
 
         return new JsonResponse(['data' => $profile]);
+    }
+
+    /** @param string[] $lines */
+    private function buildSimplePdf(array $lines): string
+    {
+        $escaped = array_map(static fn ($line) => str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $line), $lines);
+        $contentStream = "BT\n/F1 12 Tf\n50 780 Td\n";
+        foreach ($escaped as $line) {
+            $contentStream .= '(' . $line . ") Tj\n0 -18 Td\n";
+        }
+        $contentStream .= "ET\n";
+
+        $objects = [];
+        $objects[] = "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
+        $objects[] = "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n";
+        $objects[] = "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n";
+        $objects[] = "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n";
+        $objects[] = "5 0 obj\n<< /Length " . strlen($contentStream) . " >>\nstream\n" . $contentStream . "endstream\nendobj\n";
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0];
+        foreach ($objects as $object) {
+            $offsets[] = strlen($pdf);
+            $pdf .= $object;
+        }
+
+        $xrefPosition = strlen($pdf);
+        $pdf .= "xref\n0 " . (count($objects) + 1) . "\n";
+        $pdf .= "0000000000 65535 f \n";
+        for ($i = 1; $i <= count($objects); $i++) {
+            $pdf .= str_pad((string) $offsets[$i], 10, '0', STR_PAD_LEFT) . " 00000 n \n";
+        }
+        $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R >>\n";
+        $pdf .= "startxref\n" . $xrefPosition . "\n%%EOF";
+
+        return $pdf;
     }
 }
