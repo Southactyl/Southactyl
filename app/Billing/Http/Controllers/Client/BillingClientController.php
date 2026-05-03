@@ -88,10 +88,20 @@ class BillingClientController extends Controller
     public function payInvoice(Request $request, BillingInvoice $invoice): JsonResponse
     {
         $this->authorize('pay', $invoice);
+        $data = $request->validate([
+            'method' => ['nullable', 'string', 'in:wallet,manual,stripe'],
+        ]);
+        $method = (string) ($data['method'] ?? 'wallet');
 
-        $paid = $this->invoices->payWithWallet($invoice);
+        if ($method === 'wallet') {
+            $paid = $this->invoices->payWithWallet($invoice);
 
-        return new JsonResponse(['data' => $paid]);
+            return new JsonResponse(['data' => $paid]);
+        }
+
+        $checkout = $this->payments->createCheckout($invoice, $method);
+
+        return new JsonResponse(['data' => ['invoice' => $invoice->fresh('items'), 'checkout' => $checkout]]);
     }
 
     public function wallet(Request $request): JsonResponse

@@ -353,13 +353,11 @@ class BillingAdminController extends Controller
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        $service->server_id = (int) $data['server_id'];
-        $service->status = 'active';
-        $service->save();
+        $service = $this->lifecycle->attachServer($service, (int) $data['server_id']);
 
         $this->audit->log('service.attach_server', $request->user(), $service, $data['reason'], ['server_id' => (int) $data['server_id']], $request);
 
-        return new JsonResponse(['data' => $service->fresh()]);
+        return new JsonResponse(['data' => $service]);
     }
 
     public function listWebhooks(ReadBillingRequest $request): JsonResponse

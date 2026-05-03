@@ -26,7 +26,13 @@ export const getBillingInvoices = async (): Promise<BillingInvoice[]> => {
 };
 
 export const payBillingInvoice = async (invoiceId: number): Promise<BillingInvoice> => {
-    const { data } = await http.post(`/api/client/billing/invoices/${invoiceId}/pay`);
+    const { data } = await http.post(`/api/client/billing/invoices/${invoiceId}/pay`, { method: 'wallet' });
+
+    return data.data;
+};
+
+export const startInvoiceCheckout = async (invoiceId: number, method: 'manual' | 'stripe') => {
+    const { data } = await http.post(`/api/client/billing/invoices/${invoiceId}/pay`, { method });
 
     return data.data;
 };

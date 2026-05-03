@@ -78,4 +78,15 @@ class BillingLifecycleService
 
         return $service->fresh();
     }
+
+    public function attachServer(BillingService $service, int $serverId): BillingService
+    {
+        $service->server_id = $serverId;
+        if ($service->status !== ServiceStatus::Terminated->value) {
+            $service->status = ServiceStatus::Active->value;
+        }
+        $service->save();
+
+        return $service->fresh();
+    }
 }
