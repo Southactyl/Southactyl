@@ -10,6 +10,7 @@ import useFlash from '@/plugins/useFlash';
 export default () => {
     const { clearFlashes, clearAndAddError } = useFlash();
     const [amount, setAmount] = useState('1000');
+    const [gateway, setGateway] = useState<'manual' | 'stripe'>('manual');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { data: wallet, mutate } = useSWR('/billing/wallet', getBillingWallet);
 
@@ -17,7 +18,11 @@ export default () => {
         clearFlashes('billing-wallet');
         setIsSubmitting(true);
         try {
-            await topupBillingWallet(Number(amount));
+            const result = await topupBillingWallet(Number(amount), gateway);
+            if (result.checkout?.redirect_url) {
+                window.location.assign(result.checkout.redirect_url);
+                return;
+            }
             await mutate();
         } catch (error) {
             clearAndAddError({ key: 'billing-wallet', message: 'Top-up failed.' });
@@ -34,6 +39,13 @@ export default () => {
                     <div>
                         <label>Top-up Amount</label>
                         <Input value={amount} onChange={(e) => setAmount(e.currentTarget.value)} />
+                    </div>
+                    <div>
+                        <label>Gateway</label>
+                        <select value={gateway} onChange={(e) => setGateway(e.currentTarget.value as 'manual' | 'stripe')}>
+                            <option value={'manual'}>Manual</option>
+                            <option value={'stripe'}>Stripe</option>
+                        </select>
                     </div>
                     <Button isLoading={isSubmitting} onClick={onTopup}>Top Up</Button>
                 </div>

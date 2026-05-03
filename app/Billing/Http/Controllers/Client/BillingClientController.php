@@ -14,9 +14,11 @@ use Pterodactyl\Billing\Models\BillingService;
 use Pterodactyl\Billing\Models\BillingPaymentMethod;
 use Pterodactyl\Billing\Models\BillingServiceChange;
 use Pterodactyl\Billing\Services\InvoiceService;
+use Pterodactyl\Billing\Services\PaymentService;
 use Pterodactyl\Billing\Models\BillingTransaction;
 use Pterodactyl\Billing\Services\WalletService;
 use Pterodactyl\Billing\Services\CheckoutService;
+use Pterodactyl\Billing\Services\BillingLifecycleService;
 use Pterodactyl\Http\Controllers\Controller;
 
 class BillingClientController extends Controller
@@ -24,6 +26,8 @@ class BillingClientController extends Controller
     public function __construct(
         private CheckoutService $checkout,
         private InvoiceService $invoices,
+        private PaymentService $payments,
+        private BillingLifecycleService $lifecycle,
         private WalletService $wallets,
     ) {
     }
@@ -101,11 +105,20 @@ class BillingClientController extends Controller
     {
         $data = $request->validate([
             'amount' => ['required', 'integer', 'min:' . (int) config('billing.wallet.min_topup'), 'max:' . (int) config('billing.wallet.max_topup')],
+            'gateway' => ['required', 'string', 'max:64'],
         ]);
 
-        $wallet = $this->wallets->credit($request->user(), (int) $data['amount'], 'topup_manual', 'Manual wallet top-up');
+        $invoice = $this->invoices->create($request->user(), [[
+            'description' => 'Wallet top-up',
+            'quantity' => 1,
+            'unit_price' => (int) $data['amount'],
+        ]]);
+        $invoice->meta = array_merge((array) ($invoice->meta ?? []), ['purpose' => 'wallet_topup']);
+        $invoice->save();
 
-        return new JsonResponse(['data' => $wallet]);
+        $checkout = $this->payments->createCheckout($invoice, $data['gateway']);
+
+        return new JsonResponse(['data' => ['invoice' => $invoice->fresh('items'), 'checkout' => $checkout]], 201);
     }
 
     public function services(Request $request): JsonResponse
@@ -125,10 +138,9 @@ class BillingClientController extends Controller
     public function cancelService(Request $request, BillingService $service): JsonResponse
     {
         $this->authorize('view', $service);
-        $service->status = 'cancelled';
-        $service->save();
+        $service = $this->lifecycle->cancel($service);
 
-        return new JsonResponse(['data' => $service->fresh()]);
+        return new JsonResponse(['data' => $service]);
     }
 
     public function renewService(Request $request, BillingService $service): JsonResponse

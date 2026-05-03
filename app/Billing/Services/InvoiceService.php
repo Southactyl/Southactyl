@@ -94,6 +94,14 @@ class InvoiceService
                 'meta' => $meta,
             ]);
 
+            $meta = (array) ($invoice->meta ?? []);
+            if ($due === 0 && (($meta['purpose'] ?? null) === 'wallet_topup') && empty($meta['wallet_credited_at'])) {
+                $this->wallets->credit($invoice->user, (int) $invoice->total, 'topup_payment', 'Wallet top-up paid', $invoice);
+                $meta['wallet_credited_at'] = now()->toIso8601String();
+                $invoice->meta = $meta;
+                $invoice->save();
+            }
+
             $fresh = $invoice->fresh();
             if ($due === 0) {
                 $this->lifecycle->activateForPaidInvoice($fresh);

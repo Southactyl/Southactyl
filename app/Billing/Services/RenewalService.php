@@ -35,7 +35,15 @@ class RenewalService
             ]]);
 
             $service->invoice_id = $invoice->id;
-            $service->next_due_at = now()->addMonth();
+            $interval = $service->price?->interval_unit;
+            $count = (int) ($service->price?->interval_count ?? 1);
+            $service->next_due_at = match ($interval) {
+                'day', 'days' => now()->addDays($count),
+                'week', 'weeks' => now()->addWeeks($count),
+                'month', 'months' => now()->addMonths($count),
+                'year', 'years' => now()->addYears($count),
+                default => now()->addMonth(),
+            };
             $service->save();
 
             try {

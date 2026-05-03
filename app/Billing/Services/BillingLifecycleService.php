@@ -70,4 +70,12 @@ class BillingLifecycleService
 
         return $service->fresh();
     }
+
+    public function cancel(BillingService $service): BillingService
+    {
+        $service->status = ServiceStatus::Cancelled->value;
+        $service->save();
+
+        return $service->fresh();
+    }
 }

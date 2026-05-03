@@ -5,7 +5,10 @@ export interface BillingProfile {
     tax_id?: string | null;
     billing_email?: string | null;
     address_line1?: string | null;
+    address_line2?: string | null;
     city?: string | null;
+    state?: string | null;
+    postcode?: string | null;
     country?: string | null;
 }
 
