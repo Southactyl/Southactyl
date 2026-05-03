@@ -119,6 +119,30 @@ class RouteServiceProvider extends ServiceProvider
             )->by($key);
         });
 
+        RateLimiter::for('billing.checkout', function (Request $request) {
+            $key = optional($request->user())->uuid ?: $request->ip();
+
+            return Limit::perMinute(15)->by($key);
+        });
+
+        RateLimiter::for('billing.invoice-pay', function (Request $request) {
+            $key = optional($request->user())->uuid ?: $request->ip();
+
+            return Limit::perMinute(20)->by($key);
+        });
+
+        RateLimiter::for('billing.wallet-topup', function (Request $request) {
+            $key = optional($request->user())->uuid ?: $request->ip();
+
+            return Limit::perMinute(10)->by($key);
+        });
+
+        RateLimiter::for('billing.webhooks', function (Request $request) {
+            $key = $request->route('gateway') ?: $request->ip();
+
+            return Limit::perMinute(120)->by((string) $key);
+        });
+
         ResourceLimit::boot();
     }
 }
