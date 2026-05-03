@@ -82,8 +82,8 @@ export default () => {
         <PageContentBlock title={'Billing Profile'} showFlashKey={'billing-profile'}>
             <ContentBox title={'Billing Details'}>
                 <div className={'mb-3 flex items-center gap-2 flex-wrap'}>
-                    <Button size={Button.Sizes.Small} isSecondary onClick={fillAccountDefaults}>Use Account Defaults</Button>
-                    <Button size={Button.Sizes.Small} isSecondary onClick={fillUSPreset}>Quick Fill US</Button>
+                    <Button size={'small'} isSecondary onClick={fillAccountDefaults}>Use Account Defaults</Button>
+                    <Button size={'small'} isSecondary onClick={fillUSPreset}>Quick Fill US</Button>
                 </div>
                 <div className={'grid grid-cols-1 md:grid-cols-2 gap-3'}>
                     <div><label>Company Name</label><Input placeholder={'Your company or your name'} value={company} onChange={(e) => setCompany(e.currentTarget.value)} /></div>
