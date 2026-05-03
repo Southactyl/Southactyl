@@ -5,6 +5,7 @@ namespace Pterodactyl\Http\Controllers\Admin;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Pterodactyl\Models\User;
 use Pterodactyl\Models\Model;
@@ -137,42 +138,47 @@ class UserController extends Controller
         $data = $request->validate([
             'query' => ['required', 'string', 'min:5', 'max:191'],
         ]);
+        $query = trim((string) $data['query']);
+        $cacheKey = 'billing.admin_address_suggestions.' . sha1($query);
 
-        $response = Http::timeout(8)
-            ->acceptJson()
-            ->withHeaders([
-                'User-Agent' => (string) config('app.url', 'panel') . ' admin-billing-address-lookup',
-            ])
-            ->get('https://nominatim.openstreetmap.org/search', [
-                'format' => 'jsonv2',
-                'addressdetails' => 1,
-                'limit' => 8,
-                'q' => trim((string) $data['query']),
-            ]);
+        $mapped = Cache::remember($cacheKey, now()->addMinutes(10), function () use ($query) {
+            $response = Http::timeout(8)
+                ->acceptJson()
+                ->withHeaders([
+                    'User-Agent' => (string) config('app.url', 'panel') . ' admin-billing-address-lookup',
+                ])
+                ->get('https://nominatim.openstreetmap.org/search', [
+                    'format' => 'jsonv2',
+                    'addressdetails' => 1,
+                    'limit' => 8,
+                    'q' => $query,
+                ]);
 
-        if (!$response->ok()) {
-            return new JsonResponse(['data' => []]);
-        }
+            if (!$response->ok()) {
+                return [];
+            }
 
-        $mapped = collect($response->json())
-            ->map(function (array $item): array {
-                $address = (array) ($item['address'] ?? []);
-                $line1 = trim(implode(' ', array_filter([
-                    $address['house_number'] ?? null,
-                    $address['road'] ?? ($address['pedestrian'] ?? ($address['cycleway'] ?? null)),
-                ])));
+            return collect($response->json())
+                ->map(function (array $item): array {
+                    $address = (array) ($item['address'] ?? []);
+                    $line1 = trim(implode(' ', array_filter([
+                        $address['house_number'] ?? null,
+                        $address['road'] ?? ($address['pedestrian'] ?? ($address['cycleway'] ?? null)),
+                    ])));
 
-                return [
-                    'label' => (string) ($item['display_name'] ?? $line1),
-                    'line1' => $line1 ?: (string) ($item['name'] ?? ''),
-                    'city' => (string) ($address['city'] ?? ($address['town'] ?? ($address['village'] ?? ($address['municipality'] ?? '')))),
-                    'state' => (string) ($address['state'] ?? ($address['county'] ?? '')),
-                    'postcode' => (string) ($address['postcode'] ?? ''),
-                    'country' => strtoupper((string) ($address['country_code'] ?? '')),
-                ];
-            })
-            ->filter(fn (array $row) => $row['label'] !== '')
-            ->values();
+                    return [
+                        'label' => (string) ($item['display_name'] ?? $line1),
+                        'line1' => $line1 ?: (string) ($item['name'] ?? ''),
+                        'city' => (string) ($address['city'] ?? ($address['town'] ?? ($address['village'] ?? ($address['municipality'] ?? '')))),
+                        'state' => (string) ($address['state'] ?? ($address['county'] ?? '')),
+                        'postcode' => (string) ($address['postcode'] ?? ''),
+                        'country' => strtoupper((string) ($address['country_code'] ?? '')),
+                    ];
+                })
+                ->filter(fn (array $row) => $row['label'] !== '')
+                ->values()
+                ->all();
+        });
 
         return new JsonResponse(['data' => $mapped]);
     }

@@ -140,7 +140,9 @@ Route::group(['prefix' => 'users'], function () {
 
     Route::patch('/view/{user:id}', [Admin\UserController::class, 'update']);
     Route::patch('/view/{user:id}/billing-profile', [Admin\UserController::class, 'updateBillingProfile'])->name('admin.users.billing-profile.update');
-    Route::get('/view/{user:id}/billing-profile/address-suggestions', [Admin\UserController::class, 'billingAddressSuggestions'])->name('admin.users.billing-profile.address-suggestions');
+    Route::get('/view/{user:id}/billing-profile/address-suggestions', [Admin\UserController::class, 'billingAddressSuggestions'])
+        ->middleware('throttle:billing.admin-profile-address')
+        ->name('admin.users.billing-profile.address-suggestions');
     Route::delete('/view/{user:id}/billing-profile', [Admin\UserController::class, 'deleteBillingProfile'])->name('admin.users.billing-profile.delete');
     Route::delete('/view/{user:id}', [Admin\UserController::class, 'delete'])->name('admin.users.delete');
 });
