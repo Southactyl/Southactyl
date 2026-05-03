@@ -59,7 +59,7 @@ export default () => {
                                         {price.amount} {price.currency}
                                         {price.interval_unit ? ` / ${price.interval_count || 1} ${price.interval_unit}` : ''}
                                     </span>
-                                    <Button size={Button.Sizes.Small} isLoading={isBuying === price.id} onClick={() => onBuy(price.id)}>
+                                    <Button size={'small'} isLoading={isBuying === price.id} onClick={() => onBuy(price.id)}>
                                         Buy
                                     </Button>
                                 </div>

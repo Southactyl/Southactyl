@@ -56,10 +56,10 @@ export default () => {
                         {service.meta?.provisioning_error && <p className={'text-red-500 mt-2'}>Provisioning error: {service.meta.provisioning_error}</p>}
                         <Link className={'text-blue-400 mt-2 inline-block'} to={`/account/billing/services/${service.id}`}>View Details</Link>
                         <div className={'mt-3 flex items-center gap-2'}>
-                            <Button size={Button.Sizes.Small} isLoading={workingId === service.id} onClick={() => onRenew(service.id)}>
+                            <Button size={'small'} isLoading={workingId === service.id} onClick={() => onRenew(service.id)}>
                                 Renew
                             </Button>
-                            <Button size={Button.Sizes.Small} color={'red'} isLoading={workingId === service.id} onClick={() => onCancel(service.id)}>
+                            <Button size={'small'} color={'red'} isLoading={workingId === service.id} onClick={() => onCancel(service.id)}>
                                 Cancel
                             </Button>
                         </div>

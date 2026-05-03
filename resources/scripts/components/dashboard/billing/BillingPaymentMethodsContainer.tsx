@@ -84,7 +84,7 @@ export default () => {
                                     {method.is_default ? ' • default' : ''}
                                 </p>
                             </div>
-                            <Button size={Button.Sizes.Small} color={'red'} isLoading={deletingId === method.id} onClick={() => removeMethod(method.id)}>
+                            <Button size={'small'} color={'red'} isLoading={deletingId === method.id} onClick={() => removeMethod(method.id)}>
                                 Remove
                             </Button>
                         </div>

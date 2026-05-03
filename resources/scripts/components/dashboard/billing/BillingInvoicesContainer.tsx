@@ -64,14 +64,14 @@ export default () => {
                         </div>
                         {invoice.amount_due > 0 && (
                             <div className={'mt-3 flex items-center gap-2'}>
-                                <Button size={Button.Sizes.Small} isLoading={payingId === invoice.id} onClick={() => onPay(invoice.id)}>
+                                <Button size={'small'} isLoading={payingId === invoice.id} onClick={() => onPay(invoice.id)}>
                                     Pay From Wallet
                                 </Button>
                                 <select value={gateway} onChange={(e) => setGateway(e.currentTarget.value as 'manual' | 'stripe')}>
                                     <option value={'manual'}>Manual</option>
                                     <option value={'stripe'}>Stripe</option>
                                 </select>
-                                <Button size={Button.Sizes.Small} isLoading={payingId === invoice.id} onClick={() => onGatewayPay(invoice.id)}>
+                                <Button size={'small'} isLoading={payingId === invoice.id} onClick={() => onGatewayPay(invoice.id)}>
                                     Pay via Gateway
                                 </Button>
                             </div>
