@@ -27,7 +27,14 @@ class BillingLifecycleService
                 continue;
             }
 
-            $service->status = ServiceStatus::Active->value;
+            if ($service->status === ServiceStatus::Suspended->value) {
+                $service = $this->unsuspend($service);
+            } else {
+                $service->status = ServiceStatus::Active->value;
+                $service->suspended_at = null;
+                $service->save();
+            }
+
             $service->activated_at = $service->activated_at ?? now();
             if (!$service->next_due_at && $service->price_id) {
                 $interval = $service->price?->interval_unit;
