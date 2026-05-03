@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useStoreState } from 'easy-peasy';
 import useSWR from 'swr';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import ContentBox from '@/components/elements/ContentBox';
@@ -6,9 +7,11 @@ import Input from '@/components/elements/Input';
 import Button from '@/components/elements/Button';
 import { getBillingProfile, updateBillingProfile } from '@/api/billing/profile';
 import useFlash from '@/plugins/useFlash';
+import { ApplicationStore } from '@/state';
 
 export default () => {
     const { clearFlashes, clearAndAddError } = useFlash();
+    const user = useStoreState((state: ApplicationStore) => state.user.data);
     const { data: profile, mutate } = useSWR('/billing/profile', getBillingProfile);
     const [company, setCompany] = useState('');
     const [email, setEmail] = useState('');
@@ -21,17 +24,36 @@ export default () => {
     const [country, setCountry] = useState('');
     const [saving, setSaving] = useState(false);
 
+    const localeCountry = (() => {
+        const locale = Intl.DateTimeFormat().resolvedOptions().locale || '';
+        const match = locale.match(/-([A-Za-z]{2})$/);
+        return (match?.[1] || 'US').toUpperCase();
+    })();
+
     useEffect(() => {
-        setCompany(profile?.company_name || '');
-        setEmail(profile?.billing_email || '');
+        setCompany(profile?.company_name || user?.username || '');
+        setEmail(profile?.billing_email || user?.email || '');
         setTaxId(profile?.tax_id || '');
         setAddressLine1(profile?.address_line1 || '');
         setAddressLine2(profile?.address_line2 || '');
         setCity(profile?.city || '');
         setState(profile?.state || '');
         setPostcode(profile?.postcode || '');
-        setCountry(profile?.country || '');
-    }, [profile]);
+        setCountry(profile?.country || localeCountry);
+    }, [profile, user, localeCountry]);
+
+    const fillAccountDefaults = () => {
+        setCompany((profile?.company_name || '').trim() ? (profile?.company_name || '') : (user?.username || ''));
+        setEmail((profile?.billing_email || '').trim() ? (profile?.billing_email || '') : (user?.email || ''));
+        setCountry(country || localeCountry);
+    };
+
+    const fillUSPreset = () => {
+        if (!country) setCountry('US');
+        if (!state) setState('CA');
+        if (!city) setCity('Los Angeles');
+        if (!postcode) setPostcode('90001');
+    };
 
     const save = async () => {
         clearFlashes('billing-profile');
@@ -59,16 +81,20 @@ export default () => {
     return (
         <PageContentBlock title={'Billing Profile'} showFlashKey={'billing-profile'}>
             <ContentBox title={'Billing Details'}>
+                <div className={'mb-3 flex items-center gap-2 flex-wrap'}>
+                    <Button size={Button.Sizes.Small} isSecondary onClick={fillAccountDefaults}>Use Account Defaults</Button>
+                    <Button size={Button.Sizes.Small} isSecondary onClick={fillUSPreset}>Quick Fill US</Button>
+                </div>
                 <div className={'grid grid-cols-1 md:grid-cols-2 gap-3'}>
-                    <div><label>Company Name</label><Input value={company} onChange={(e) => setCompany(e.currentTarget.value)} /></div>
-                    <div><label>Billing Email</label><Input value={email} onChange={(e) => setEmail(e.currentTarget.value)} /></div>
-                    <div><label>Tax ID</label><Input value={taxId} onChange={(e) => setTaxId(e.currentTarget.value)} /></div>
-                    <div><label>Country (ISO2)</label><Input value={country} onChange={(e) => setCountry(e.currentTarget.value.toUpperCase())} maxLength={2} /></div>
-                    <div className={'md:col-span-2'}><label>Address Line 1</label><Input value={addressLine1} onChange={(e) => setAddressLine1(e.currentTarget.value)} /></div>
-                    <div className={'md:col-span-2'}><label>Address Line 2</label><Input value={addressLine2} onChange={(e) => setAddressLine2(e.currentTarget.value)} /></div>
-                    <div><label>City</label><Input value={city} onChange={(e) => setCity(e.currentTarget.value)} /></div>
-                    <div><label>State / Region</label><Input value={state} onChange={(e) => setState(e.currentTarget.value)} /></div>
-                    <div><label>Postcode</label><Input value={postcode} onChange={(e) => setPostcode(e.currentTarget.value)} /></div>
+                    <div><label>Company Name</label><Input placeholder={'Your company or your name'} value={company} onChange={(e) => setCompany(e.currentTarget.value)} /></div>
+                    <div><label>Billing Email</label><Input placeholder={'billing@yourdomain.com'} value={email} onChange={(e) => setEmail(e.currentTarget.value)} /></div>
+                    <div><label>Tax ID</label><Input placeholder={'Optional'} value={taxId} onChange={(e) => setTaxId(e.currentTarget.value)} /></div>
+                    <div><label>Country (ISO2)</label><Input placeholder={'US'} value={country} onChange={(e) => setCountry(e.currentTarget.value.toUpperCase())} maxLength={2} /></div>
+                    <div className={'md:col-span-2'}><label>Address Line 1</label><Input placeholder={'Street address'} value={addressLine1} onChange={(e) => setAddressLine1(e.currentTarget.value)} /></div>
+                    <div className={'md:col-span-2'}><label>Address Line 2</label><Input placeholder={'Apartment, suite, etc. (optional)'} value={addressLine2} onChange={(e) => setAddressLine2(e.currentTarget.value)} /></div>
+                    <div><label>City</label><Input placeholder={'City'} value={city} onChange={(e) => setCity(e.currentTarget.value)} /></div>
+                    <div><label>State / Region</label><Input placeholder={'State or region'} value={state} onChange={(e) => setState(e.currentTarget.value)} /></div>
+                    <div><label>Postcode</label><Input placeholder={'ZIP / postal code'} value={postcode} onChange={(e) => setPostcode(e.currentTarget.value)} /></div>
                     <div className={'md:col-span-2'}><Button isLoading={saving} onClick={save}>Save Billing Profile</Button></div>
                 </div>
             </ContentBox>
