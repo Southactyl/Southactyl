@@ -7,14 +7,23 @@ use Pterodactyl\Billing\Models\BillingService;
 
 class SuspensionService
 {
+    public function __construct(private BillingLifecycleService $lifecycle)
+    {
+    }
+
     public function suspendOverdue(): int
     {
-        return BillingService::query()
+        $count = 0;
+        $services = BillingService::query()
             ->where('status', ServiceStatus::PastDue->value)
             ->where('updated_at', '<=', now()->subDays((int) config('billing.grace_days', 3)))
-            ->update([
-                'status' => ServiceStatus::Suspended->value,
-                'suspended_at' => now(),
-            ]);
+            ->get();
+
+        foreach ($services as $service) {
+            $this->lifecycle->suspend($service);
+            $count++;
+        }
+
+        return $count;
     }
 }

@@ -2,14 +2,20 @@
 
 namespace Pterodactyl\Billing\Services;
 
+use Throwable;
+use Pterodactyl\Models\Server;
 use Pterodactyl\Billing\Enums\ServiceStatus;
 use Pterodactyl\Billing\Jobs\ProvisionBillingServiceJob;
 use Pterodactyl\Billing\Models\BillingInvoice;
 use Pterodactyl\Billing\Models\BillingService;
+use Pterodactyl\Services\Servers\SuspensionService as ServerSuspensionService;
 
 class BillingLifecycleService
 {
-    public function __construct(private BillingProvisioningService $provisioning)
+    public function __construct(
+        private BillingProvisioningService $provisioning,
+        private ServerSuspensionService $serverSuspension,
+    )
     {
     }
 
@@ -46,6 +52,7 @@ class BillingLifecycleService
 
     public function suspend(BillingService $service): BillingService
     {
+        $this->syncServerSuspension($service, true);
         $service->status = ServiceStatus::Suspended->value;
         $service->suspended_at = now();
         $service->save();
@@ -55,6 +62,7 @@ class BillingLifecycleService
 
     public function unsuspend(BillingService $service): BillingService
     {
+        $this->syncServerSuspension($service, false);
         $service->status = ServiceStatus::Active->value;
         $service->suspended_at = null;
         $service->save();
@@ -64,6 +72,7 @@ class BillingLifecycleService
 
     public function terminate(BillingService $service): BillingService
     {
+        $this->syncServerSuspension($service, true);
         $service->status = ServiceStatus::Terminated->value;
         $service->terminated_at = now();
         $service->save();
@@ -88,5 +97,30 @@ class BillingLifecycleService
         $service->save();
 
         return $service->fresh();
+    }
+
+    private function syncServerSuspension(BillingService $service, bool $suspend): void
+    {
+        if (!$service->server_id) {
+            return;
+        }
+        $server = Server::query()->find($service->server_id);
+        if (!$server) {
+            return;
+        }
+
+        try {
+            $this->serverSuspension->toggle(
+                $server,
+                $suspend ? ServerSuspensionService::ACTION_SUSPEND : ServerSuspensionService::ACTION_UNSUSPEND
+            );
+        } catch (Throwable $exception) {
+            $meta = (array) ($service->meta ?? []);
+            $meta['server_sync_error'] = $exception->getMessage();
+            $meta['server_sync_error_at'] = now()->toIso8601String();
+            $service->meta = $meta;
+            $service->save();
+            throw $exception;
+        }
     }
 }
