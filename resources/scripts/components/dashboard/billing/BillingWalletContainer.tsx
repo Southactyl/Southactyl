@@ -12,7 +12,9 @@ export default () => {
     const [amount, setAmount] = useState('1000');
     const [gateway, setGateway] = useState<'manual' | 'stripe'>('manual');
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const { data: wallet, mutate } = useSWR('/billing/wallet', getBillingWallet);
+    const { data, mutate } = useSWR('/billing/wallet', getBillingWallet);
+    const wallet = data?.wallet;
+    const ledger = data?.ledger ?? [];
 
     const onTopup = async () => {
         clearFlashes('billing-wallet');
@@ -53,6 +55,19 @@ export default () => {
                     </div>
                     <Button isLoading={isSubmitting} onClick={onTopup}>Top Up</Button>
                 </div>
+            </ContentBox>
+            <ContentBox title={'Wallet Ledger'} className={'mt-4'}>
+                {ledger.length < 1 && <p>No wallet movements yet.</p>}
+                {ledger.map((entry) => (
+                    <div key={entry.id} className={'py-2 border-b border-gray-700'}>
+                        <p>{entry.type} {entry.description ? `• ${entry.description}` : ''}</p>
+                        <p className={'text-sm text-neutral-400'}>
+                            {entry.amount > 0 ? '+' : ''}{entry.amount} • {entry.balance_before} → {entry.balance_after}
+                            {entry.invoice_id ? ` • invoice #${entry.invoice_id}` : ''}
+                        </p>
+                        <p className={'text-xs text-neutral-500'}>{entry.created_at}</p>
+                    </div>
+                ))}
             </ContentBox>
         </PageContentBlock>
     );

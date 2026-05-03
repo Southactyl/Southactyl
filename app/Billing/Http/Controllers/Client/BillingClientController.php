@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Pterodactyl\Billing\Models\BillingPrice;
 use Pterodactyl\Billing\Models\BillingProfile;
 use Pterodactyl\Billing\Models\BillingWallet;
+use Pterodactyl\Billing\Models\BillingWalletLedger;
 use Pterodactyl\Billing\Models\BillingInvoice;
 use Pterodactyl\Billing\Models\BillingProduct;
 use Pterodactyl\Billing\Models\BillingService;
@@ -116,8 +117,16 @@ class BillingClientController extends Controller
     public function wallet(Request $request): JsonResponse
     {
         $wallet = BillingWallet::query()->firstWhere('user_id', $request->user()->id);
+        $ledger = BillingWalletLedger::query()
+            ->where('user_id', $request->user()->id)
+            ->latest('id')
+            ->limit(50)
+            ->get();
 
-        return new JsonResponse(['data' => $wallet]);
+        return new JsonResponse(['data' => [
+            'wallet' => $wallet,
+            'ledger' => $ledger,
+        ]]);
     }
 
     public function topup(Request $request): JsonResponse

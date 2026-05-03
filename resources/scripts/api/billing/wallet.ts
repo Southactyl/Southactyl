@@ -7,6 +7,22 @@ export interface BillingWallet {
     locked_balance: number;
 }
 
+export interface BillingWalletLedgerEntry {
+    id: number;
+    invoice_id: number | null;
+    type: string;
+    amount: number;
+    balance_before: number;
+    balance_after: number;
+    description: string | null;
+    created_at: string;
+}
+
+export interface BillingWalletResponse {
+    wallet: BillingWallet | null;
+    ledger: BillingWalletLedgerEntry[];
+}
+
 export interface BillingTopupCheckoutResponse {
     invoice: {
         id: number;
@@ -21,7 +37,7 @@ export interface BillingTopupCheckoutResponse {
     };
 }
 
-export const getBillingWallet = async (): Promise<BillingWallet | null> => {
+export const getBillingWallet = async (): Promise<BillingWalletResponse> => {
     const { data } = await http.get('/api/client/billing/wallet');
 
     return data.data;
