@@ -28,4 +28,5 @@ Route::prefix('/billing')->group(function () {
     Route::delete('/payment-methods/{method:id}', [BillingClientController::class, 'deletePaymentMethod']);
     Route::get('/profile', [BillingClientController::class, 'profile']);
     Route::patch('/profile', [BillingClientController::class, 'updateProfile']);
+    Route::get('/profile/address-suggestions', [BillingClientController::class, 'addressSuggestions'])->middleware('throttle:billing.profile-address');
 });

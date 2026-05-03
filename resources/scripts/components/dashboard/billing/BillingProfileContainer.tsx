@@ -6,7 +6,7 @@ import ContentBox from '@/components/elements/ContentBox';
 import Input from '@/components/elements/Input';
 import Button from '@/components/elements/Button';
 import Select from '@/components/elements/Select';
-import { getBillingProfile, updateBillingProfile } from '@/api/billing/profile';
+import { getBillingAddressSuggestions, getBillingProfile, updateBillingProfile } from '@/api/billing/profile';
 import useFlash from '@/plugins/useFlash';
 import { ApplicationStore } from '@/state';
 
@@ -86,51 +86,13 @@ export default () => {
             return;
         }
 
-        const controller = new AbortController();
         const timeout = setTimeout(async () => {
             setIsSearchingAddress(true);
             try {
-                const params = new URLSearchParams({
-                    format: 'jsonv2',
-                    addressdetails: '1',
-                    limit: '8',
-                    q: streetQuery.trim(),
-                });
-
-                const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
-                    signal: controller.signal,
-                    headers: {
-                        Accept: 'application/json',
-                    },
-                });
-
-                if (!response.ok) {
-                    throw new Error('Address search failed');
-                }
-
-                const payload = (await response.json()) as Array<any>;
-                const mapped = payload.map((item) => {
-                    const address = item.address || {};
-                    const line1 = [address.house_number, address.road || address.pedestrian || address.cycleway]
-                        .filter(Boolean)
-                        .join(' ')
-                        .trim() || item.name || '';
-
-                    return {
-                        label: item.display_name || line1,
-                        line1,
-                        city: address.city || address.town || address.village || address.municipality || '',
-                        state: address.state || address.county || '',
-                        postcode: address.postcode || '',
-                        country: (address.country_code || '').toUpperCase(),
-                    } as AddressSuggestion;
-                }).filter((x) => x.label);
-
-                setSuggestions(mapped);
+                const mapped = await getBillingAddressSuggestions(streetQuery.trim());
+                setSuggestions(mapped as AddressSuggestion[]);
             } catch (error) {
-                if (!(error instanceof DOMException && error.name === 'AbortError')) {
-                    setSuggestions([]);
-                }
+                setSuggestions([]);
             } finally {
                 setIsSearchingAddress(false);
             }
@@ -138,7 +100,6 @@ export default () => {
 
         return () => {
             clearTimeout(timeout);
-            controller.abort();
         };
     }, [streetQuery]);
 

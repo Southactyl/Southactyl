@@ -136,6 +136,12 @@ class RouteServiceProvider extends ServiceProvider
 
             return Limit::perMinute(10)->by($key);
         });
+        
+        RateLimiter::for('billing.profile-address', function (Request $request) {
+            $key = optional($request->user())->uuid ?: $request->ip();
+
+            return Limit::perMinute(30)->by($key);
+        });
 
         RateLimiter::for('billing.webhooks', function (Request $request) {
             $key = $request->route('gateway') ?: $request->ip();
