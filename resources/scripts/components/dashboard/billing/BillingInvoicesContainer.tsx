@@ -7,7 +7,7 @@ import { getBillingInvoices, payBillingInvoice, startInvoiceCheckout } from '@/a
 import useFlash from '@/plugins/useFlash';
 
 export default () => {
-    const { clearFlashes, clearAndAddError } = useFlash();
+    const { addFlash, clearFlashes, clearAndAddError } = useFlash();
     const [payingId, setPayingId] = useState<number | null>(null);
     const [gateway, setGateway] = useState<'manual' | 'stripe'>('manual');
     const { data: invoices = [], mutate } = useSWR('/billing/invoices', getBillingInvoices);
@@ -34,6 +34,7 @@ export default () => {
                 window.location.assign(redirectUrl);
                 return;
             }
+            addFlash({ key: 'billing-invoices', type: 'success', message: 'Payment initiation created. Finish it from your selected gateway/manual process.' });
             await mutate();
         } catch (error) {
             clearAndAddError({ key: 'billing-invoices', message: 'Unable to start gateway payment.' });
@@ -44,6 +45,11 @@ export default () => {
     return (
         <PageContentBlock title={'Billing Invoices'} showFlashKey={'billing-invoices'}>
             <div className={'grid grid-cols-1 gap-4'}>
+                {invoices.length < 1 && (
+                    <ContentBox title={'No Invoices'} showFlashes={false}>
+                        <p>You have no invoices yet.</p>
+                    </ContentBox>
+                )}
                 {invoices.map((invoice) => (
                     <ContentBox key={invoice.id} title={invoice.invoice_number} showFlashes={false}>
                         <p>Status: {invoice.status}</p>

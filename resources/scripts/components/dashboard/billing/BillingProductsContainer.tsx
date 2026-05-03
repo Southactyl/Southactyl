@@ -7,7 +7,7 @@ import { checkoutBillingPrice, getBillingProducts } from '@/api/billing/products
 import useFlash from '@/plugins/useFlash';
 
 export default () => {
-    const { clearFlashes, clearAndAddError } = useFlash();
+    const { addFlash, clearFlashes, clearAndAddError } = useFlash();
     const [isBuying, setIsBuying] = useState<number | null>(null);
     const [gateway, setGateway] = useState<'manual' | 'stripe'>('manual');
     const { data: products = [], mutate } = useSWR('/billing/products', getBillingProducts);
@@ -21,6 +21,10 @@ export default () => {
             if (redirectUrl) {
                 window.location.assign(redirectUrl);
                 return;
+            }
+            const invoiceNumber = result?.invoice?.invoice_number as string | undefined;
+            if (invoiceNumber) {
+                addFlash({ key: 'billing-store', type: 'success', message: `Order created: invoice ${invoiceNumber}. Complete payment from Billing Invoices.` });
             }
             await mutate();
         } catch (error) {
@@ -39,6 +43,11 @@ export default () => {
                 </select>
             </div>
             <div className={'grid grid-cols-1 md:grid-cols-2 gap-4'}>
+                {products.length < 1 && (
+                    <ContentBox title={'No Products'} showFlashes={false}>
+                        <p>No products are currently available in the store.</p>
+                    </ContentBox>
+                )}
                 {products.map((product) => (
                     <ContentBox key={product.id} title={product.name} showFlashes={false}>
                         <p>{product.description || 'No description.'}</p>

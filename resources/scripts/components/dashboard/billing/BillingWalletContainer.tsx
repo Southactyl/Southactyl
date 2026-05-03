@@ -8,7 +8,7 @@ import { getBillingWallet, topupBillingWallet } from '@/api/billing/wallet';
 import useFlash from '@/plugins/useFlash';
 
 export default () => {
-    const { clearFlashes, clearAndAddError } = useFlash();
+    const { addFlash, clearFlashes, clearAndAddError } = useFlash();
     const [amount, setAmount] = useState('1000');
     const [gateway, setGateway] = useState<'manual' | 'stripe'>('manual');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,6 +22,10 @@ export default () => {
             if (result.checkout?.redirect_url) {
                 window.location.assign(result.checkout.redirect_url);
                 return;
+            }
+            const invoiceNumber = result.invoice?.invoice_number;
+            if (invoiceNumber) {
+                addFlash({ key: 'billing-wallet', type: 'success', message: `Top-up invoice ${invoiceNumber} created. Complete payment to credit your wallet.` });
             }
             await mutate();
         } catch (error) {

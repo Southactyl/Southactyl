@@ -41,6 +41,11 @@ export default () => {
     return (
         <PageContentBlock title={'Billing Services'} showFlashKey={'billing-services'}>
             <div className={'grid grid-cols-1 gap-4'}>
+                {services.length < 1 && (
+                    <ContentBox title={'No Services'} showFlashes={false}>
+                        <p>You do not have any billing services yet. Visit the Billing Store to purchase one.</p>
+                    </ContentBox>
+                )}
                 {services.map((service) => (
                     <ContentBox key={service.id} title={`Service #${service.id}`}>
                         <p>Product: {service.product?.name || '-'}</p>
