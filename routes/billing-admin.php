@@ -39,5 +39,6 @@ Route::prefix('/billing')->group(function () {
     Route::get('/gateways', [BillingAdminController::class, 'listGateways']);
     Route::patch('/gateways/{gateway:id}', [BillingAdminController::class, 'updateGateway']);
 
+    Route::get('/settings', [BillingAdminController::class, 'settings']);
     Route::patch('/settings', [BillingAdminController::class, 'patchSettings']);
 });

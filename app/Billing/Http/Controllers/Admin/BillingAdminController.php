@@ -57,6 +57,20 @@ class BillingAdminController extends Controller
         ]]);
     }
 
+    public function settings(ReadBillingRequest $request): JsonResponse
+    {
+        $defaults = $this->settingsDefaults();
+        $settings = [];
+        foreach ($defaults as $key => $default) {
+            $settings[$key] = $this->settings->get($key, $default);
+        }
+
+        return new JsonResponse(['data' => [
+            'settings' => $settings,
+            'currency_locked' => $this->currencyLocked(),
+        ]]);
+    }
+
     public function revenueMetrics(ReadBillingRequest $request): JsonResponse
     {
         $data = $request->validate([
@@ -394,8 +408,17 @@ class BillingAdminController extends Controller
             'settings' => ['required', 'array'],
         ]);
 
-        if (array_key_exists('currency', $data['settings']) && $this->currencyLocked()) {
-            return new JsonResponse(['error' => 'Currency change is locked due to existing financial activity.'], 422);
+        if ($this->currencyLocked()) {
+            $isCurrencyChange = false;
+            foreach (array_keys($data['settings']) as $key) {
+                if ($key === 'currency' || str_starts_with((string) $key, 'currency.')) {
+                    $isCurrencyChange = true;
+                    break;
+                }
+            }
+            if ($isCurrencyChange) {
+                return new JsonResponse(['error' => 'Currency change is locked due to existing financial activity.'], 422);
+            }
         }
 
         $this->settings->patch($data['settings']);
@@ -409,5 +432,38 @@ class BillingAdminController extends Controller
             || BillingTransaction::query()->exists()
             || BillingService::query()->whereIn('status', ['active', 'past_due', 'suspended'])->exists()
             || BillingWallet::query()->where('balance', '!=', 0)->exists();
+    }
+
+    /** @return array<string, mixed> */
+    private function settingsDefaults(): array
+    {
+        return [
+            'billing.enabled' => (bool) config('billing.enabled', false),
+            'billing.maintenance_mode' => false,
+            'billing.store_public' => true,
+            'billing.invoice_contact_email' => '',
+            'currency.code' => (string) config('billing.default_currency', 'EUR'),
+            'currency.symbol' => 'EUR',
+            'currency.decimals' => 2,
+            'currency.symbol_position' => 'prefix',
+            'currency.thousands_separator' => ',',
+            'currency.decimal_separator' => '.',
+            'behavior.credits' => true,
+            'behavior.invoices' => true,
+            'behavior.one_time' => true,
+            'behavior.recurring' => false,
+            'wallet.min_topup' => (int) config('billing.wallet.min_topup', 500),
+            'wallet.max_topup' => (int) config('billing.wallet.max_topup', 500000),
+            'wallet.low_balance_warning' => 1000,
+            'wallet.auto_pay' => (bool) config('billing.wallet.auto_pay', true),
+            'wallet.allow_negative' => (bool) config('billing.wallet.allow_negative', false),
+            'invoices.prefix' => (string) config('billing.invoice_prefix', 'INV'),
+            'invoices.due_days' => (int) config('billing.invoice_due_days', 7),
+            'invoices.pdf_enabled' => true,
+            'services.grace_days' => (int) config('billing.grace_days', 3),
+            'services.suspend_after_days' => (int) config('billing.grace_days', 3),
+            'services.terminate_after_days' => (int) config('billing.termination_days', 14),
+            'security.require_reason_for_dangerous_actions' => true,
+        ];
     }
 }
