@@ -5,6 +5,7 @@ export interface BillingService {
     status: string;
     server_id: number | null;
     next_due_at: string | null;
+    invoice_id?: number | null;
     meta?: { provisioning_error?: string };
     product?: { name: string };
 }
@@ -13,6 +14,12 @@ export const getBillingServices = async (): Promise<BillingService[]> => {
     const { data } = await http.get('/api/client/billing/services');
 
     return data.data.data ?? [];
+};
+
+export const getBillingService = async (serviceId: number): Promise<BillingService> => {
+    const { data } = await http.get(`/api/client/billing/services/${serviceId}`);
+
+    return data.data;
 };
 
 export const cancelBillingService = async (serviceId: number): Promise<BillingService> => {

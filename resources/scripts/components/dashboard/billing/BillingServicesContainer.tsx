@@ -1,5 +1,6 @@
 import React from 'react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import useSWR from 'swr';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import ContentBox from '@/components/elements/ContentBox';
@@ -53,6 +54,7 @@ export default () => {
                         <p>Server: {service.server_id ?? '-'}</p>
                         <p>Next Renewal: {service.next_due_at ?? '-'}</p>
                         {service.meta?.provisioning_error && <p className={'text-red-500 mt-2'}>Provisioning error: {service.meta.provisioning_error}</p>}
+                        <Link className={'text-blue-400 mt-2 inline-block'} to={`/account/billing/services/${service.id}`}>View Details</Link>
                         <div className={'mt-3 flex items-center gap-2'}>
                             <Button size={Button.Sizes.Small} isLoading={workingId === service.id} onClick={() => onRenew(service.id)}>
                                 Renew

@@ -13,8 +13,10 @@ import AccountOverviewContainer from '@/components/dashboard/AccountOverviewCont
 import ActivityLogContainer from '@/components/dashboard/activity/ActivityLogContainer';
 import BillingProductsContainer from '@/components/dashboard/billing/BillingProductsContainer';
 import BillingInvoicesContainer from '@/components/dashboard/billing/BillingInvoicesContainer';
+import BillingInvoiceViewContainer from '@/components/dashboard/billing/BillingInvoiceViewContainer';
 import BillingWalletContainer from '@/components/dashboard/billing/BillingWalletContainer';
 import BillingServicesContainer from '@/components/dashboard/billing/BillingServicesContainer';
+import BillingServiceViewContainer from '@/components/dashboard/billing/BillingServiceViewContainer';
 import BillingTransactionsContainer from '@/components/dashboard/billing/BillingTransactionsContainer';
 import BillingProfileContainer from '@/components/dashboard/billing/BillingProfileContainer';
 import BillingPaymentMethodsContainer from '@/components/dashboard/billing/BillingPaymentMethodsContainer';
@@ -99,6 +101,12 @@ export default {
             iconProp: faFileInvoiceDollar,
         },
         {
+            path: '/billing/invoices/:id',
+            name: undefined,
+            component: BillingInvoiceViewContainer,
+            iconProp: faFileInvoiceDollar,
+        },
+        {
             path: '/billing/wallet',
             name: 'Billing Wallet',
             component: BillingWalletContainer,
@@ -108,6 +116,12 @@ export default {
             path: '/billing/services',
             name: 'Billing Services',
             component: BillingServicesContainer,
+            iconProp: faList,
+        },
+        {
+            path: '/billing/services/:id',
+            name: undefined,
+            component: BillingServiceViewContainer,
             iconProp: faList,
         },
         {

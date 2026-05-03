@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import ContentBox from '@/components/elements/ContentBox';
 import Button from '@/components/elements/Button';
@@ -55,9 +56,12 @@ export default () => {
                         <p>Status: {invoice.status}</p>
                         <p>Total: {invoice.total} {invoice.currency}</p>
                         <p>Due: {invoice.amount_due} {invoice.currency}</p>
-                        <a className={'text-blue-400'} href={getInvoicePdfUrl(invoice.id)} target={'_blank'} rel={'noreferrer'}>
-                            Download PDF
-                        </a>
+                        <div className={'flex items-center gap-3'}>
+                            <a className={'text-blue-400'} href={getInvoicePdfUrl(invoice.id)} target={'_blank'} rel={'noreferrer'}>
+                                Download PDF
+                            </a>
+                            <Link className={'text-blue-400'} to={`/account/billing/invoices/${invoice.id}`}>View Details</Link>
+                        </div>
                         {invoice.amount_due > 0 && (
                             <div className={'mt-3 flex items-center gap-2'}>
                                 <Button size={Button.Sizes.Small} isLoading={payingId === invoice.id} onClick={() => onPay(invoice.id)}>
