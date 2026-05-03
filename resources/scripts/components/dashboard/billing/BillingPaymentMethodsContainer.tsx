@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import useSWR from 'swr';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import ContentBox from '@/components/elements/ContentBox';
@@ -77,11 +77,11 @@ export default () => {
                     {methods.map((method) => (
                         <div key={method.id} className={'flex items-center justify-between py-2 border-b border-gray-700'}>
                             <div>
-                                <p>{method.gateway.toUpperCase()} {method.brand ? `• ${method.brand}` : ''}</p>
+                                <p>{method.gateway.toUpperCase()} {method.brand ? `- ${method.brand}` : ''}</p>
                                 <p className={'text-sm text-neutral-400'}>
-                                    {method.last4 ? `•••• ${method.last4}` : method.gateway_method_id}
-                                    {method.expiry_month && method.expiry_year ? ` • ${method.expiry_month}/${method.expiry_year}` : ''}
-                                    {method.is_default ? ' • default' : ''}
+                                    {method.last4 ? `**** ${method.last4}` : method.gateway_method_id}
+                                    {method.expiry_month && method.expiry_year ? ` - ${method.expiry_month}/${method.expiry_year}` : ''}
+                                    {method.is_default ? ' - default' : ''}
                                 </p>
                             </div>
                             <Button size={'small'} color={'red'} isLoading={deletingId === method.id} onClick={() => removeMethod(method.id)}>
@@ -110,15 +110,15 @@ export default () => {
                         </div>
                         <div>
                             <label>Last 4</label>
-                            <Input value={last4} onChange={(e) => setLast4(e.currentTarget.value)} maxLength={4} />
+                            <Input value={last4} onChange={(e) => setLast4(e.currentTarget.value.replace(/\D/g, '').slice(0, 4))} maxLength={4} />
                         </div>
                         <div>
                             <label>Expiry Month</label>
-                            <Input value={month} onChange={(e) => setMonth(e.currentTarget.value)} maxLength={2} />
+                            <Input value={month} onChange={(e) => setMonth(e.currentTarget.value.replace(/\D/g, '').slice(0, 2))} maxLength={2} />
                         </div>
                         <div>
                             <label>Expiry Year</label>
-                            <Input value={year} onChange={(e) => setYear(e.currentTarget.value)} maxLength={4} />
+                            <Input value={year} onChange={(e) => setYear(e.currentTarget.value.replace(/\D/g, '').slice(0, 4))} maxLength={4} />
                         </div>
                         <div className={'md:col-span-2 flex items-center gap-2'}>
                             <input id={'billing-method-default'} type={'checkbox'} checked={isDefault} onChange={(e) => setIsDefault(e.currentTarget.checked)} />

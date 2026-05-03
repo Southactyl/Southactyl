@@ -246,12 +246,13 @@ class BillingClientController extends Controller
             'gateway' => ['required', 'string', 'max:64'],
             'gateway_method_id' => ['required', 'string', 'max:191'],
             'brand' => ['nullable', 'string', 'max:64'],
-            'last4' => ['nullable', 'string', 'max:8'],
-            'expiry_month' => ['nullable', 'string', 'max:2'],
-            'expiry_year' => ['nullable', 'string', 'max:4'],
+            'last4' => ['nullable', 'digits:4'],
+            'expiry_month' => ['nullable', 'digits_between:1,2'],
+            'expiry_year' => ['nullable', 'digits:4'],
             'is_default' => ['sometimes', 'boolean'],
         ]);
 
+        $data['gateway'] = strtolower((string) $data['gateway']);
         if (!empty($data['is_default'])) {
             BillingPaymentMethod::query()->where('user_id', $request->user()->id)->update(['is_default' => false]);
         }
@@ -264,7 +265,18 @@ class BillingClientController extends Controller
     public function deletePaymentMethod(Request $request, BillingPaymentMethod $method): JsonResponse
     {
         abort_unless((int) $method->user_id === (int) $request->user()->id, 404);
+        $wasDefault = (bool) $method->is_default;
         $method->delete();
+        if ($wasDefault) {
+            $replacement = BillingPaymentMethod::query()
+                ->where('user_id', $request->user()->id)
+                ->latest('id')
+                ->first();
+            if ($replacement && !$replacement->is_default) {
+                $replacement->is_default = true;
+                $replacement->save();
+            }
+        }
 
         return new JsonResponse([], 204);
     }
@@ -272,6 +284,12 @@ class BillingClientController extends Controller
     public function profile(Request $request): JsonResponse
     {
         $profile = BillingProfile::query()->firstWhere('user_id', $request->user()->id);
+        if ($profile) {
+            $meta = (array) ($profile->meta ?? []);
+            $profile->setAttribute('contact_first_name', $meta['contact_first_name'] ?? null);
+            $profile->setAttribute('contact_last_name', $meta['contact_last_name'] ?? null);
+            $profile->setAttribute('phone', $meta['phone'] ?? null);
+        }
 
         return new JsonResponse(['data' => $profile]);
     }
@@ -288,12 +306,29 @@ class BillingClientController extends Controller
             'state' => ['nullable', 'string', 'max:191'],
             'postcode' => ['nullable', 'string', 'max:191'],
             'country' => ['nullable', 'string', 'size:2'],
+            'contact_first_name' => ['nullable', 'string', 'max:191'],
+            'contact_last_name' => ['nullable', 'string', 'max:191'],
+            'phone' => ['nullable', 'string', 'max:32'],
         ]);
+
+        $country = isset($data['country']) && is_string($data['country']) ? strtoupper($data['country']) : null;
+        $meta = [
+            'contact_first_name' => $data['contact_first_name'] ?? null,
+            'contact_last_name' => $data['contact_last_name'] ?? null,
+            'phone' => $data['phone'] ?? null,
+        ];
+        unset($data['contact_first_name'], $data['contact_last_name'], $data['phone']);
+        $data['country'] = $country;
+        $data['meta'] = $meta;
 
         $profile = BillingProfile::query()->updateOrCreate(
             ['user_id' => $request->user()->id],
             $data
         );
+        $metaOut = (array) ($profile->meta ?? []);
+        $profile->setAttribute('contact_first_name', $metaOut['contact_first_name'] ?? null);
+        $profile->setAttribute('contact_last_name', $metaOut['contact_last_name'] ?? null);
+        $profile->setAttribute('phone', $metaOut['phone'] ?? null);
 
         return new JsonResponse(['data' => $profile]);
     }

@@ -101,7 +101,20 @@ class UserController extends Controller
             'state' => ['nullable', 'string', 'max:191'],
             'postcode' => ['nullable', 'string', 'max:191'],
             'country' => ['nullable', 'string', 'size:2'],
+            'contact_first_name' => ['nullable', 'string', 'max:191'],
+            'contact_last_name' => ['nullable', 'string', 'max:191'],
+            'phone' => ['nullable', 'string', 'max:32'],
         ]);
+
+        $country = isset($data['country']) && is_string($data['country']) ? strtoupper($data['country']) : null;
+        $meta = [
+            'contact_first_name' => $data['contact_first_name'] ?? null,
+            'contact_last_name' => $data['contact_last_name'] ?? null,
+            'phone' => $data['phone'] ?? null,
+        ];
+        unset($data['contact_first_name'], $data['contact_last_name'], $data['phone']);
+        $data['country'] = $country;
+        $data['meta'] = $meta;
 
         BillingProfile::query()->updateOrCreate(['user_id' => $user->id], $data);
         $this->alert->success('Billing profile updated.')->flash();

@@ -110,6 +110,26 @@
             <form action="{{ route('admin.users.billing-profile.update', $user->id) }}" method="POST">
                 <div class="box-body">
                     <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="control-label">Contact First Name</label>
+                                <input type="text" name="contact_first_name" class="form-control" value="{{ old('contact_first_name', $billingProfile?->meta['contact_first_name'] ?? $user->name_first) }}">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="control-label">Contact Last Name</label>
+                                <input type="text" name="contact_last_name" class="form-control" value="{{ old('contact_last_name', $billingProfile?->meta['contact_last_name'] ?? $user->name_last) }}">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="control-label">Phone</label>
+                                <input type="text" name="phone" class="form-control" value="{{ old('phone', $billingProfile?->meta['phone'] ?? '') }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="control-label">Company Name</label>

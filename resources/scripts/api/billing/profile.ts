@@ -10,6 +10,14 @@ export interface BillingProfile {
     state?: string | null;
     postcode?: string | null;
     country?: string | null;
+    meta?: {
+        contact_first_name?: string | null;
+        contact_last_name?: string | null;
+        phone?: string | null;
+    } | null;
+    contact_first_name?: string | null;
+    contact_last_name?: string | null;
+    phone?: string | null;
 }
 
 export const getBillingProfile = async (): Promise<BillingProfile | null> => {

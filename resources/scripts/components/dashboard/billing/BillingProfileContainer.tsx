@@ -16,6 +16,9 @@ export default () => {
     const [company, setCompany] = useState('');
     const [email, setEmail] = useState('');
     const [taxId, setTaxId] = useState('');
+    const [contactFirstName, setContactFirstName] = useState('');
+    const [contactLastName, setContactLastName] = useState('');
+    const [phone, setPhone] = useState('');
     const [addressLine1, setAddressLine1] = useState('');
     const [addressLine2, setAddressLine2] = useState('');
     const [city, setCity] = useState('');
@@ -34,6 +37,9 @@ export default () => {
         setCompany(profile?.company_name || user?.username || '');
         setEmail(profile?.billing_email || user?.email || '');
         setTaxId(profile?.tax_id || '');
+        setContactFirstName(profile?.contact_first_name || profile?.meta?.contact_first_name || user?.name_first || '');
+        setContactLastName(profile?.contact_last_name || profile?.meta?.contact_last_name || user?.name_last || '');
+        setPhone(profile?.phone || profile?.meta?.phone || '');
         setAddressLine1(profile?.address_line1 || '');
         setAddressLine2(profile?.address_line2 || '');
         setCity(profile?.city || '');
@@ -45,6 +51,8 @@ export default () => {
     const fillAccountDefaults = () => {
         setCompany((profile?.company_name || '').trim() ? (profile?.company_name || '') : (user?.username || ''));
         setEmail((profile?.billing_email || '').trim() ? (profile?.billing_email || '') : (user?.email || ''));
+        setContactFirstName((profile?.contact_first_name || profile?.meta?.contact_first_name || '').trim() ? (profile?.contact_first_name || profile?.meta?.contact_first_name || '') : (user?.name_first || ''));
+        setContactLastName((profile?.contact_last_name || profile?.meta?.contact_last_name || '').trim() ? (profile?.contact_last_name || profile?.meta?.contact_last_name || '') : (user?.name_last || ''));
         setCountry(country || localeCountry);
     };
 
@@ -63,6 +71,9 @@ export default () => {
                 company_name: company || null,
                 billing_email: email || null,
                 tax_id: taxId || null,
+                contact_first_name: contactFirstName || null,
+                contact_last_name: contactLastName || null,
+                phone: phone || null,
                 address_line1: addressLine1 || null,
                 address_line2: addressLine2 || null,
                 city: city || null,
@@ -86,8 +97,11 @@ export default () => {
                     <Button size={'small'} isSecondary onClick={fillUSPreset}>Quick Fill US</Button>
                 </div>
                 <div className={'grid grid-cols-1 md:grid-cols-2 gap-3'}>
+                    <div><label>First Name</label><Input placeholder={'John'} value={contactFirstName} onChange={(e) => setContactFirstName(e.currentTarget.value)} /></div>
+                    <div><label>Last Name</label><Input placeholder={'Doe'} value={contactLastName} onChange={(e) => setContactLastName(e.currentTarget.value)} /></div>
                     <div><label>Company Name</label><Input placeholder={'Your company or your name'} value={company} onChange={(e) => setCompany(e.currentTarget.value)} /></div>
                     <div><label>Billing Email</label><Input placeholder={'billing@yourdomain.com'} value={email} onChange={(e) => setEmail(e.currentTarget.value)} /></div>
+                    <div><label>Phone</label><Input placeholder={'+1 555 123 4567'} value={phone} onChange={(e) => setPhone(e.currentTarget.value)} /></div>
                     <div><label>Tax ID</label><Input placeholder={'Optional'} value={taxId} onChange={(e) => setTaxId(e.currentTarget.value)} /></div>
                     <div><label>Country (ISO2)</label><Input placeholder={'US'} value={country} onChange={(e) => setCountry(e.currentTarget.value.toUpperCase())} maxLength={2} /></div>
                     <div className={'md:col-span-2'}><label>Address Line 1</label><Input placeholder={'Street address'} value={addressLine1} onChange={(e) => setAddressLine1(e.currentTarget.value)} /></div>
