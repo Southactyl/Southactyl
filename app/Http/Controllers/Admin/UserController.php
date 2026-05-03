@@ -4,6 +4,8 @@ namespace Pterodactyl\Http\Controllers\Admin;
 
 use Illuminate\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Http;
 use Pterodactyl\Models\User;
 use Pterodactyl\Models\Model;
 use Illuminate\Support\Collection;
@@ -128,6 +130,51 @@ class UserController extends Controller
         $this->alert->success('Billing profile deleted.')->flash();
 
         return redirect()->route('admin.users.view', $user->id);
+    }
+
+    public function billingAddressSuggestions(Request $request, User $user): JsonResponse
+    {
+        $data = $request->validate([
+            'query' => ['required', 'string', 'min:5', 'max:191'],
+        ]);
+
+        $response = Http::timeout(8)
+            ->acceptJson()
+            ->withHeaders([
+                'User-Agent' => (string) config('app.url', 'panel') . ' admin-billing-address-lookup',
+            ])
+            ->get('https://nominatim.openstreetmap.org/search', [
+                'format' => 'jsonv2',
+                'addressdetails' => 1,
+                'limit' => 8,
+                'q' => trim((string) $data['query']),
+            ]);
+
+        if (!$response->ok()) {
+            return new JsonResponse(['data' => []]);
+        }
+
+        $mapped = collect($response->json())
+            ->map(function (array $item): array {
+                $address = (array) ($item['address'] ?? []);
+                $line1 = trim(implode(' ', array_filter([
+                    $address['house_number'] ?? null,
+                    $address['road'] ?? ($address['pedestrian'] ?? ($address['cycleway'] ?? null)),
+                ])));
+
+                return [
+                    'label' => (string) ($item['display_name'] ?? $line1),
+                    'line1' => $line1 ?: (string) ($item['name'] ?? ''),
+                    'city' => (string) ($address['city'] ?? ($address['town'] ?? ($address['village'] ?? ($address['municipality'] ?? '')))),
+                    'state' => (string) ($address['state'] ?? ($address['county'] ?? '')),
+                    'postcode' => (string) ($address['postcode'] ?? ''),
+                    'country' => strtoupper((string) ($address['country_code'] ?? '')),
+                ];
+            })
+            ->filter(fn (array $row) => $row['label'] !== '')
+            ->values();
+
+        return new JsonResponse(['data' => $mapped]);
     }
 
     /**

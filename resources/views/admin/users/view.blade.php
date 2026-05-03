@@ -152,8 +152,35 @@
                         </div>
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label class="control-label">Country (ISO 2)</label>
-                                <input type="text" maxlength="2" name="country" class="form-control" value="{{ old('country', $billingProfile?->country) }}">
+                                <label class="control-label">Country</label>
+                                <select name="country" id="billing-country" class="form-control">
+                                    @php
+                                        $countryValue = strtoupper(old('country', $billingProfile?->country ?? 'US'));
+                                        $countryOptions = ['US','CA','GB','DE','FR','ES','IT','NL','BE','AT','CH','SE','NO','DK','FI','PL','CZ','SK','HU','RO','BG','HR','SI','IE','PT','AU','NZ','JP','KR','SG','IN','AE','BR','MX','ZA'];
+                                    @endphp
+                                    @foreach($countryOptions as $countryCode)
+                                        <option value="{{ $countryCode }}" @if($countryValue === $countryCode) selected @endif>{{ $countryCode }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label class="control-label">Street Search (auto-fill)</label>
+                                <input type="text" id="billing-street-search" class="form-control" placeholder="Start typing: house number + street + city">
+                                <p class="text-muted small">Type at least 5 characters, then pick a suggestion.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row" id="billing-suggestions-row" style="display:none;">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label class="control-label">Suggestions</label>
+                                <select id="billing-suggestions" class="form-control">
+                                    <option value="">Select an address suggestion</option>
+                                </select>
                             </div>
                         </div>
                     </div>
@@ -161,7 +188,7 @@
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label class="control-label">Address Line 1</label>
-                                <input type="text" name="address_line1" class="form-control" value="{{ old('address_line1', $billingProfile?->address_line1) }}">
+                                <input type="text" name="address_line1" id="billing-address-line1" class="form-control" value="{{ old('address_line1', $billingProfile?->address_line1) }}">
                             </div>
                         </div>
                         <div class="col-md-6">
@@ -175,19 +202,19 @@
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="control-label">City</label>
-                                <input type="text" name="city" class="form-control" value="{{ old('city', $billingProfile?->city) }}">
+                                <input type="text" name="city" id="billing-city" class="form-control" value="{{ old('city', $billingProfile?->city) }}">
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="control-label">State / Region</label>
-                                <input type="text" name="state" class="form-control" value="{{ old('state', $billingProfile?->state) }}">
+                                <input type="text" name="state" id="billing-state" class="form-control" value="{{ old('state', $billingProfile?->state) }}">
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="control-label">Postcode</label>
-                                <input type="text" name="postcode" class="form-control" value="{{ old('postcode', $billingProfile?->postcode) }}">
+                                <input type="text" name="postcode" id="billing-postcode" class="form-control" value="{{ old('postcode', $billingProfile?->postcode) }}">
                             </div>
                         </div>
                     </div>
@@ -237,4 +264,86 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('footer-scripts')
+    @parent
+    <script>
+        (function () {
+            const searchInput = document.getElementById('billing-street-search');
+            const suggestionsRow = document.getElementById('billing-suggestions-row');
+            const suggestionsSelect = document.getElementById('billing-suggestions');
+            const addressLine1 = document.getElementById('billing-address-line1');
+            const city = document.getElementById('billing-city');
+            const state = document.getElementById('billing-state');
+            const postcode = document.getElementById('billing-postcode');
+            const country = document.getElementById('billing-country');
+
+            if (!searchInput || !suggestionsRow || !suggestionsSelect) {
+                return;
+            }
+
+            let timer = null;
+            let lastResults = [];
+
+            const resetSuggestions = function () {
+                suggestionsSelect.innerHTML = '<option value="">Select an address suggestion</option>';
+                suggestionsRow.style.display = 'none';
+                lastResults = [];
+            };
+
+            searchInput.addEventListener('input', function () {
+                const value = (searchInput.value || '').trim();
+                if (timer) clearTimeout(timer);
+
+                if (value.length < 5) {
+                    resetSuggestions();
+                    return;
+                }
+
+                timer = setTimeout(function () {
+                    fetch('{{ route('admin.users.billing-profile.address-suggestions', $user->id) }}?query=' + encodeURIComponent(value), {
+                        method: 'GET',
+                        headers: { 'Accept': 'application/json' },
+                        credentials: 'same-origin',
+                    })
+                        .then(function (response) { return response.json(); })
+                        .then(function (payload) {
+                            const items = Array.isArray(payload.data) ? payload.data : [];
+                            lastResults = items;
+                            if (items.length < 1) {
+                                resetSuggestions();
+                                return;
+                            }
+
+                            suggestionsSelect.innerHTML = '<option value="">Select an address suggestion</option>';
+                            items.forEach(function (item, idx) {
+                                const option = document.createElement('option');
+                                option.value = String(idx);
+                                option.textContent = item.label || ('Address #' + (idx + 1));
+                                suggestionsSelect.appendChild(option);
+                            });
+                            suggestionsRow.style.display = '';
+                        })
+                        .catch(function () {
+                            resetSuggestions();
+                        });
+                }, 350);
+            });
+
+            suggestionsSelect.addEventListener('change', function () {
+                const idx = Number(suggestionsSelect.value);
+                if (Number.isNaN(idx) || !lastResults[idx]) {
+                    return;
+                }
+
+                const item = lastResults[idx];
+                if (item.line1 && addressLine1) addressLine1.value = item.line1;
+                if (item.city && city) city.value = item.city;
+                if (item.state && state) state.value = item.state;
+                if (item.postcode && postcode) postcode.value = item.postcode;
+                if (item.country && country) country.value = item.country;
+            });
+        })();
+    </script>
 @endsection
