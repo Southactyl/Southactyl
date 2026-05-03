@@ -126,7 +126,7 @@ class BillingClientController extends Controller
 
     public function wallet(Request $request): JsonResponse
     {
-        $wallet = BillingWallet::query()->firstWhere('user_id', $request->user()->id);
+        $wallet = $this->wallets->getOrCreateWallet($request->user());
         $ledger = BillingWalletLedger::query()
             ->where('user_id', $request->user()->id)
             ->latest('id')

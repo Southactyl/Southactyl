@@ -13,7 +13,7 @@ export default () => {
     const { addFlash, clearFlashes, clearAndAddError } = useFlash();
     const [gateway, setGateway] = useState<'manual' | 'stripe'>('manual');
     const [loading, setLoading] = useState(false);
-    const { data: invoice, mutate } = useSWR(invoiceId > 0 ? ['/billing/invoice', invoiceId] : null, () => getBillingInvoice(invoiceId));
+    const { data: invoice, error, mutate } = useSWR(invoiceId > 0 ? ['/billing/invoice', invoiceId] : null, () => getBillingInvoice(invoiceId));
 
     const onPayWallet = async () => {
         clearFlashes('billing-invoice-view');
@@ -46,6 +46,25 @@ export default () => {
             setLoading(false);
         }
     };
+
+    if (!invoiceId || Number.isNaN(invoiceId)) {
+        return (
+            <PageContentBlock title={'Invoice'} showFlashKey={'billing-invoice-view'}>
+                <ContentBox title={'Invalid Invoice'}>The invoice ID is invalid.</ContentBox>
+            </PageContentBlock>
+        );
+    }
+
+    if (error) {
+        return (
+            <PageContentBlock title={'Invoice'} showFlashKey={'billing-invoice-view'}>
+                <ContentBox title={'Unable to Load Invoice'}>
+                    <p>The invoice could not be loaded or you do not have access to it.</p>
+                    <Link className={'text-blue-400'} to={'/account/billing/invoices'}>Back to invoices</Link>
+                </ContentBox>
+            </PageContentBlock>
+        );
+    }
 
     if (!invoice) {
         return (

@@ -12,7 +12,7 @@ export default () => {
     const serviceId = Number(id || 0);
     const { clearFlashes, clearAndAddError, addFlash } = useFlash();
     const [loading, setLoading] = useState(false);
-    const { data: service, mutate } = useSWR(serviceId > 0 ? ['/billing/service', serviceId] : null, () => getBillingService(serviceId));
+    const { data: service, error, mutate } = useSWR(serviceId > 0 ? ['/billing/service', serviceId] : null, () => getBillingService(serviceId));
 
     const onCancel = async () => {
         clearFlashes('billing-service-view');
@@ -41,6 +41,25 @@ export default () => {
             setLoading(false);
         }
     };
+
+    if (!serviceId || Number.isNaN(serviceId)) {
+        return (
+            <PageContentBlock title={'Service'} showFlashKey={'billing-service-view'}>
+                <ContentBox title={'Invalid Service'}>The service ID is invalid.</ContentBox>
+            </PageContentBlock>
+        );
+    }
+
+    if (error) {
+        return (
+            <PageContentBlock title={'Service'} showFlashKey={'billing-service-view'}>
+                <ContentBox title={'Unable to Load Service'}>
+                    <p>The service could not be loaded or you do not have access to it.</p>
+                    <Link className={'text-blue-400'} to={'/account/billing/services'}>Back to services</Link>
+                </ContentBox>
+            </PageContentBlock>
+        );
+    }
 
     if (!service) {
         return (
