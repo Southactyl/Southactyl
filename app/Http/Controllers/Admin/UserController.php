@@ -8,6 +8,8 @@ use Pterodactyl\Models\User;
 use Pterodactyl\Models\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Http\RedirectResponse;
+use Pterodactyl\Billing\Models\BillingWallet;
+use Pterodactyl\Billing\Models\BillingProfile;
 use Prologue\Alerts\AlertsMessageBag;
 use Spatie\QueryBuilder\QueryBuilder;
 use Illuminate\View\Factory as ViewFactory;
@@ -76,10 +78,43 @@ class UserController extends Controller
      */
     public function view(User $user): View
     {
+        $billingProfile = BillingProfile::query()->firstWhere('user_id', $user->id);
+        $billingWallet = BillingWallet::query()->firstWhere('user_id', $user->id);
+
         return view('admin.users.view', [
             'user' => $user,
+            'billingProfile' => $billingProfile,
+            'billingWallet' => $billingWallet,
             'languages' => $this->getAvailableLanguages(true),
         ]);
+    }
+
+    public function updateBillingProfile(Request $request, User $user): RedirectResponse
+    {
+        $data = $request->validate([
+            'company_name' => ['nullable', 'string', 'max:191'],
+            'tax_id' => ['nullable', 'string', 'max:191'],
+            'billing_email' => ['nullable', 'email', 'max:191'],
+            'address_line1' => ['nullable', 'string', 'max:191'],
+            'address_line2' => ['nullable', 'string', 'max:191'],
+            'city' => ['nullable', 'string', 'max:191'],
+            'state' => ['nullable', 'string', 'max:191'],
+            'postcode' => ['nullable', 'string', 'max:191'],
+            'country' => ['nullable', 'string', 'size:2'],
+        ]);
+
+        BillingProfile::query()->updateOrCreate(['user_id' => $user->id], $data);
+        $this->alert->success('Billing profile updated.')->flash();
+
+        return redirect()->route('admin.users.view', $user->id);
+    }
+
+    public function deleteBillingProfile(User $user): RedirectResponse
+    {
+        BillingProfile::query()->where('user_id', $user->id)->delete();
+        $this->alert->success('Billing profile deleted.')->flash();
+
+        return redirect()->route('admin.users.view', $user->id);
     }
 
     /**

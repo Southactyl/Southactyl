@@ -103,6 +103,103 @@
         </div>
     </form>
     <div class="col-xs-12">
+        <div class="box box-info">
+            <div class="box-header with-border">
+                <h3 class="box-title">Billing Profile</h3>
+            </div>
+            <form action="{{ route('admin.users.billing-profile.update', $user->id) }}" method="POST">
+                <div class="box-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Company Name</label>
+                                <input type="text" name="company_name" class="form-control" value="{{ old('company_name', $billingProfile?->company_name) }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Tax ID</label>
+                                <input type="text" name="tax_id" class="form-control" value="{{ old('tax_id', $billingProfile?->tax_id) }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Billing Email</label>
+                                <input type="email" name="billing_email" class="form-control" value="{{ old('billing_email', $billingProfile?->billing_email ?? $user->email) }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Country (ISO 2)</label>
+                                <input type="text" maxlength="2" name="country" class="form-control" value="{{ old('country', $billingProfile?->country) }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Address Line 1</label>
+                                <input type="text" name="address_line1" class="form-control" value="{{ old('address_line1', $billingProfile?->address_line1) }}">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="control-label">Address Line 2</label>
+                                <input type="text" name="address_line2" class="form-control" value="{{ old('address_line2', $billingProfile?->address_line2) }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="control-label">City</label>
+                                <input type="text" name="city" class="form-control" value="{{ old('city', $billingProfile?->city) }}">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="control-label">State / Region</label>
+                                <input type="text" name="state" class="form-control" value="{{ old('state', $billingProfile?->state) }}">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label class="control-label">Postcode</label>
+                                <input type="text" name="postcode" class="form-control" value="{{ old('postcode', $billingProfile?->postcode) }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="callout callout-info" style="margin-bottom: 0;">
+                        <p class="no-margin">
+                            <strong>Wallet:</strong>
+                            @if($billingWallet)
+                                {{ $billingWallet->balance }} {{ $billingWallet->currency }} (locked: {{ $billingWallet->locked_balance }})
+                            @else
+                                no wallet created
+                            @endif
+                        </p>
+                    </div>
+                </div>
+                <div class="box-footer">
+                    {!! csrf_field() !!}
+                    {!! method_field('PATCH') !!}
+                    <input type="submit" value="Save Billing Profile" class="btn btn-info btn-sm">
+                </div>
+            </form>
+            @if($billingProfile)
+                <div class="box-footer">
+                    <form action="{{ route('admin.users.billing-profile.delete', $user->id) }}" method="POST" onsubmit="return confirm('Delete this billing profile?');">
+                        {!! csrf_field() !!}
+                        {!! method_field('DELETE') !!}
+                        <input type="submit" value="Delete Billing Profile" class="btn btn-danger btn-sm">
+                    </form>
+                </div>
+            @endif
+        </div>
+    </div>
+    <div class="col-xs-12">
         <div class="box box-danger">
             <div class="box-header with-border">
                 <h3 class="box-title">Delete User</h3>
