@@ -21,6 +21,10 @@ export interface BillingWalletLedgerEntry {
 export interface BillingWalletResponse {
     wallet: BillingWallet | null;
     ledger: BillingWalletLedgerEntry[];
+    topup?: {
+        min: number;
+        max: number;
+    };
 }
 
 export interface BillingTopupCheckoutResponse {

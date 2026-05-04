@@ -134,17 +134,25 @@ class BillingClientController extends Controller
             ->latest('id')
             ->limit(50)
             ->get();
+        $minTopup = (int) $this->settings->get('wallet.min_topup', (int) config('billing.wallet.min_topup', 500));
+        $maxTopup = (int) $this->settings->get('wallet.max_topup', (int) config('billing.wallet.max_topup', 500000));
 
         return new JsonResponse(['data' => [
             'wallet' => $wallet,
             'ledger' => $ledger,
+            'topup' => [
+                'min' => max(1, $minTopup),
+                'max' => max(1, $maxTopup),
+            ],
         ]]);
     }
 
     public function topup(Request $request): JsonResponse
     {
+        $minTopup = (int) $this->settings->get('wallet.min_topup', (int) config('billing.wallet.min_topup', 500));
+        $maxTopup = (int) $this->settings->get('wallet.max_topup', (int) config('billing.wallet.max_topup', 500000));
         $data = $request->validate([
-            'amount' => ['required', 'integer', 'min:' . (int) config('billing.wallet.min_topup'), 'max:' . (int) config('billing.wallet.max_topup')],
+            'amount' => ['required', 'integer', 'min:' . max(1, $minTopup), 'max:' . max(1, $maxTopup)],
             'gateway' => ['required', 'string', 'max:64'],
         ]);
 
