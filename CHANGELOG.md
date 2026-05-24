@@ -11,6 +11,9 @@ This project follows [Semantic Versioning](http://semver.org) guidelines.
 * Fixes multiple issues with the docker image.
 * Fixes server transfers getting stuck due to incorrect permission checks in the API.
 
+### Changed
+* JWTs now require at least one `JwtScope` enum value to be set when generating. Failure to provide a scope will result in an exception being raised.
+
 ## v1.12.1
 ### Fixed
 * [CVE-2026-26016](https://github.com/pterodactyl/panel/security/advisories/GHSA-g7vw-f8p5-c728)
